@@ -1,0 +1,2650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubWatch — Subscription Monitor, Cancel & Upgrade</title>
+  <meta name="description" content="Track recurring subscriptions across currencies, spot unused spend, compare upgrade/downgrade tiers, and follow guided cancellation workflows." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Crect x='5' y='9' width='22' height='14' rx='3' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Cpath d='M5 14h22M10 19h4M20 19h2' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("subwatch_theme_v1");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" class="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
+    <!-- Top Header -->
+    <header class="pt-5 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: var(--primary); color: var(--primary-foreground);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+            <path d="M2 10h20"></path>
+            <path d="M7 15h3"></path>
+            <path d="M16 15h2"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg font-semibold tracking-tight leading-tight">SubWatch</h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">Monitor recurring spend, compare plans, and cancel cleanly</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1">
+          <span class="text-xs text-[var(--muted-foreground)] hidden sm:inline">View:</span>
+          <select id="display-currency" aria-label="Display currency" class="bg-transparent text-xs font-semibold text-[var(--foreground)] outline-none cursor-pointer pr-1">
+            <option value="USD">USD ($)</option>
+            <option value="NGN">NGN (₦)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="EUR">EUR (€)</option>
+          </select>
+        </div>
+        <button id="btn-theme" class="btn btn-secondary btn-sm btn-icon" title="Toggle light / dark theme" aria-label="Toggle theme">
+          <svg id="icon-sun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+          <svg id="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+        <button id="btn-settings" class="btn btn-secondary btn-sm" title="Exchange rates & data backup">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <span>Rates & Data</span>
+        </button>
+        <button id="btn-add-sub" class="btn btn-primary btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+          <span>Add subscription</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sample Data Notice Banner (dismissible) -->
+    <div id="sample-banner" class="hidden mb-3 px-3.5 py-2 rounded-xl surface-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-[var(--muted-foreground)] min-w-0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+        <span>Showing sample subscriptions (saved locally in your browser). Edit, delete, or replace with your own anytime.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-clear-sample" class="text-[var(--primary)] font-medium hover:underline cursor-pointer">Start blank</button>
+        <button id="btn-dismiss-banner" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer" aria-label="Dismiss notice">✕</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto no-scrollbar mb-5" role="tablist">
+      <button class="tab-btn active" data-tab="overview" role="tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M18 17V9M13 17V5M8 17v-3"></path></svg>
+        Overview
+      </button>
+      <button class="tab-btn" data-tab="subscriptions" role="tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        Subscriptions
+        <span id="tab-count-subs" class="badge-chip tint-neutral">0</span>
+      </button>
+      <button class="tab-btn" data-tab="calendar" role="tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        Renewals
+        <span id="tab-count-due" class="badge-chip tint-warning hidden">0</span>
+      </button>
+      <button class="tab-btn" data-tab="savings" role="tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+        Savings & History
+      </button>
+    </nav>
+
+    <!-- Main Content Views -->
+    <main id="view-overview" class="space-y-5"></main>
+    <main id="view-subscriptions" class="hidden space-y-4"></main>
+    <main id="view-calendar" class="hidden space-y-4"></main>
+    <main id="view-savings" class="hidden space-y-5"></main>
+
+    <!-- Subtle footer note about bank/account linking -->
+    <footer class="mt-10 pt-4 border-t border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+      <span>All data stays locally in your browser. No bank or account credentials are required or stored.</span>
+      <span id="fx-footnote" class="tabular-nums">FX estimate: $1 = ₦1,550 · Editable in Rates & Data</span>
+    </footer>
+  </div>
+
+  <!-- Modal Root -->
+  <div id="modal-root"></div>
+  <!-- Toast Root -->
+  <div id="toast-root" class="toast-container"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "subwatch_state_v1";
+
+      const CURRENCIES = {
+        USD: { symbol: "$", name: "US Dollar", decimals: 2 },
+        NGN: { symbol: "₦", name: "Nigerian Naira", decimals: 0 },
+        GBP: { symbol: "£", name: "British Pound", decimals: 2 },
+        EUR: { symbol: "€", name: "Euro", decimals: 2 }
+      };
+
+      const DEFAULT_RATES = {
+        USD: 1,
+        NGN: 1550,
+        GBP: 0.79,
+        EUR: 0.92
+      };
+
+      const CATEGORIES = [
+        "Streaming",
+        "AI & Productivity",
+        "Cloud & Storage",
+        "Developer",
+        "Music & Audio",
+        "Internet & Mobile",
+        "Design & Creative",
+        "Fitness & Health",
+        "Other"
+      ];
+
+      const CHART_COLORS = [
+        "var(--chart-1)",
+        "var(--chart-2)",
+        "var(--chart-3)",
+        "var(--chart-4)",
+        "var(--chart-5)",
+        "var(--chart-6)"
+      ];
+
+      // Curated presets with realistic plans & official billing/cancellation links
+      const SERVICE_PRESETS = [
+        {
+          id: "netflix",
+          name: "Netflix",
+          initials: "NF",
+          color: "#D9232E",
+          category: "Streaming",
+          currency: "NGN",
+          cycle: "monthly",
+          amount: 5000,
+          plan: "Standard",
+          manageUrl: "https://www.netflix.com/account",
+          cancelSteps: [
+            "Sign in to your Netflix account in a web browser (not always visible in mobile apps).",
+            "Open Membership & Billing and click 'Cancel Membership'.",
+            "Select 'Finish Cancellation' and save the confirmation email. Access continues until the end of the billing cycle."
+          ],
+          plans: [
+            { name: "Mobile", monthly: 2200, yearly: null, currency: "NGN", features: "1 device (phone/tablet), 480p SD" },
+            { name: "Basic", monthly: 3500, yearly: null, currency: "NGN", features: "1 screen, 720p HD" },
+            { name: "Standard", monthly: 5500, yearly: null, currency: "NGN", features: "2 screens, 1080p Full HD, downloads" },
+            { name: "Premium", monthly: 7000, yearly: null, currency: "NGN", features: "4 screens, 4K Ultra HD + Spatial Audio" }
+          ]
+        },
+        {
+          id: "spotify",
+          name: "Spotify",
+          initials: "SP",
+          color: "#1DB954",
+          category: "Music & Audio",
+          currency: "NGN",
+          cycle: "monthly",
+          amount: 1300,
+          plan: "Individual",
+          manageUrl: "https://www.spotify.com/account/overview/",
+          cancelSteps: [
+            "Go to your Spotify Account page under 'Your plan'.",
+            "Click 'Change plan' and scroll down to 'Cancel Premium'.",
+            "Confirm through the final screen—you'll keep Premium until your next billing date, then switch to Free."
+          ],
+          plans: [
+            { name: "Free", monthly: 0, yearly: 0, currency: "NGN", features: "Ad-supported streaming, shuffle on mobile" },
+            { name: "Student", monthly: 650, yearly: null, currency: "NGN", features: "1 verified student account, ad-free" },
+            { name: "Individual", monthly: 1300, yearly: null, currency: "NGN", features: "1 account, offline listening, ad-free" },
+            { name: "Duo", monthly: 1700, yearly: null, currency: "NGN", features: "2 accounts for people at one address" },
+            { name: "Family", monthly: 2000, yearly: null, currency: "NGN", features: "Up to 6 accounts + explicit filter" }
+          ]
+        },
+        {
+          id: "chatgpt",
+          name: "ChatGPT",
+          initials: "GP",
+          color: "#10A37F",
+          category: "AI & Productivity",
+          currency: "USD",
+          cycle: "monthly",
+          amount: 20,
+          plan: "Plus",
+          manageUrl: "https://chatgpt.com/#settings/Subscription",
+          cancelSteps: [
+            "Click your profile icon and open Settings → Subscription.",
+            "Click 'Manage' to open the billing portal.",
+            "Choose 'Cancel plan' (if subscribed via iOS/Android, cancel inside Apple/Google Play Subscriptions instead)."
+          ],
+          plans: [
+            { name: "Free", monthly: 0, yearly: 0, currency: "USD", features: "Everyday chat with standard usage limits" },
+            { name: "Plus", monthly: 20, yearly: null, currency: "USD", features: "Higher limits, advanced models, voice & image tools" },
+            { name: "Pro", monthly: 200, yearly: null, currency: "USD", features: "Maximum compute, unlimited access & research" }
+          ]
+        },
+        {
+          id: "icloud",
+          name: "iCloud+",
+          initials: "iC",
+          color: "#2563EB",
+          category: "Cloud & Storage",
+          currency: "USD",
+          cycle: "monthly",
+          amount: 2.99,
+          plan: "200 GB",
+          manageUrl: "https://support.apple.com/en-us/118428",
+          cancelSteps: [
+            "Back up or download files if your usage exceeds 5 GB.",
+            "On iPhone/iPad: Settings → [Your Name] → iCloud → Manage Account Storage → Change Storage Plan.",
+            "Tap 'Downgrade Options' and choose the Free 5 GB tier."
+          ],
+          plans: [
+            { name: "Free (5 GB)", monthly: 0, yearly: 0, currency: "USD", features: "Basic backup & Mail storage" },
+            { name: "50 GB", monthly: 0.99, yearly: null, currency: "USD", features: "50 GB storage, Private Relay, Hide My Email" },
+            { name: "200 GB", monthly: 2.99, yearly: null, currency: "USD", features: "200 GB shareable with up to 5 family members" },
+            { name: "2 TB", monthly: 9.99, yearly: null, currency: "USD", features: "2 TB storage, unlimited HomeKit Secure Video" }
+          ]
+        },
+        {
+          id: "adobe",
+          name: "Adobe Creative Cloud",
+          initials: "CC",
+          color: "#E11D48",
+          category: "Design & Creative",
+          currency: "USD",
+          cycle: "monthly",
+          amount: 59.99,
+          plan: "All Apps",
+          manageUrl: "https://account.adobe.com/plans",
+          cancelSteps: [
+            "Open Adobe Account → Plans and select 'Manage plan'.",
+            "Check carefully for early-termination fees on annual-commitment monthly plans.",
+            "Consider switching to Photography or Single App if you only need one tool, or chat with support to waive fees."
+          ],
+          plans: [
+            { name: "Photography (20GB)", monthly: 9.99, yearly: 119.88, currency: "USD", features: "Lightroom & Photoshop" },
+            { name: "Single App", monthly: 22.99, yearly: 263.88, currency: "USD", features: "1 Creative Cloud app + 100 GB cloud" },
+            { name: "All Apps", monthly: 59.99, yearly: 659.88, currency: "USD", features: "20+ desktop/mobile apps + Firefly credits" }
+          ]
+        },
+        {
+          id: "github",
+          name: "GitHub",
+          initials: "GH",
+          color: "#334155",
+          category: "Developer",
+          currency: "USD",
+          cycle: "monthly",
+          amount: 10,
+          plan: "Copilot Individual",
+          manageUrl: "https://github.com/settings/billing",
+          cancelSteps: [
+            "Go to GitHub Settings → Billing and licensing → Plans and usage.",
+            "Find your add-on or Pro plan, click 'Edit' or 'Manage', then 'Cancel plan'.",
+            "Review active Codespaces or paid storage so no residual charges remain."
+          ],
+          plans: [
+            { name: "Free", monthly: 0, yearly: 0, currency: "USD", features: "Unlimited public/private repos, 2,000 Actions min" },
+            { name: "Pro", monthly: 4, yearly: 48, currency: "USD", features: "Protected branches, Insights, 3,000 Actions min" },
+            { name: "Copilot Individual", monthly: 10, yearly: 100, currency: "USD", features: "AI code completion & chat in IDE" },
+            { name: "Copilot Pro+", monthly: 39, yearly: 390, currency: "USD", features: "Full model catalog & higher premium requests" }
+          ]
+        },
+        {
+          id: "showmax",
+          name: "Showmax",
+          initials: "SM",
+          color: "#0EA5E9",
+          category: "Streaming",
+          currency: "NGN",
+          cycle: "monthly",
+          amount: 3500,
+          plan: "Entertainment",
+          manageUrl: "https://www.showmax.com/account",
+          cancelSteps: [
+            "Sign in to Showmax.com and go to Account → Plans & Payments.",
+            "Click 'Manage plan' → 'Cancel subscription'.",
+            "If billed via DStv or a mobile partner, cancel through that provider's self-service portal."
+          ],
+          plans: [
+            { name: "Entertainment Mobile", monthly: 1600, yearly: null, currency: "NGN", features: "Movies & series on 1 mobile device" },
+            { name: "Entertainment", monthly: 3500, yearly: null, currency: "NGN", features: "Movies & series on TV/web/mobile, 2 streams" },
+            { name: "Premier League Mobile", monthly: 3200, yearly: null, currency: "NGN", features: "Live EPL on 1 mobile device" },
+            { name: "All Access", monthly: 6300, yearly: null, currency: "NGN", features: "Entertainment + Live EPL on all screens" }
+          ]
+        },
+        {
+          id: "starlink",
+          name: "Starlink",
+          initials: "SL",
+          color: "#0F172A",
+          category: "Internet & Mobile",
+          currency: "NGN",
+          cycle: "monthly",
+          amount: 57000,
+          plan: "Residential",
+          manageUrl: "https://www.starlink.com/account/home",
+          cancelSteps: [
+            "Log in to your Starlink Account portal and select the active service line.",
+            "Click 'Manage' → 'Cancel Service' (or 'Pause Service' if on Roam).",
+            "Service stops at the end of your current billing period; you can reactivate anytime subject to capacity."
+          ],
+          plans: [
+            { name: "Residential Lite", monthly: 38000, yearly: null, currency: "NGN", features: "Unlimited deprioritized home broadband" },
+            { name: "Residential", monthly: 57000, yearly: null, currency: "NGN", features: "Unlimited standard home broadband" },
+            { name: "Roam (Regional)", monthly: 117000, yearly: null, currency: "NGN", features: "Portable internet with pause option" }
+          ]
+        },
+        {
+          id: "youtube",
+          name: "YouTube Premium",
+          initials: "YT",
+          color: "#EF4444",
+          category: "Streaming",
+          currency: "NGN",
+          cycle: "monthly",
+          amount: 1100,
+          plan: "Individual",
+          manageUrl: "https://www.youtube.com/paid_memberships",
+          cancelSteps: [
+            "Go to youtube.com/paid_memberships on desktop or mobile.",
+            "Click 'Manage membership' next to YouTube Premium.",
+            "Choose 'Deactivate' → 'Continue to cancel' (or pause up to 6 months instead)."
+          ],
+          plans: [
+            { name: "Free", monthly: 0, yearly: 0, currency: "NGN", features: "Ad-supported YouTube & Music" },
+            { name: "Individual", monthly: 1100, yearly: null, currency: "NGN", features: "Ad-free, background play, downloads + YT Music" },
+            { name: "Family", monthly: 1700, yearly: null, currency: "NGN", features: "Share with up to 5 household members" }
+          ]
+        },
+        {
+          id: "notion",
+          name: "Notion",
+          initials: "NT",
+          color: "#475569",
+          category: "AI & Productivity",
+          currency: "USD",
+          cycle: "monthly",
+          amount: 12,
+          plan: "Plus",
+          manageUrl: "https://www.notion.so/my-account",
+          cancelSteps: [
+            "Open Settings & Members → Billing in your Notion workspace.",
+            "Click 'Downgrade' to move back to Free.",
+            "Note: Remove extra workspace guests or reduce file uploads if switching to Free limits."
+          ],
+          plans: [
+            { name: "Free", monthly: 0, yearly: 0, currency: "USD", features: "Personal pages, 7-day history, 5 MB uploads" },
+            { name: "Plus", monthly: 12, yearly: 120, currency: "USD", features: "Unlimited blocks, 30-day history, custom sites" },
+            { name: "Business", monthly: 18, yearly: 180, currency: "USD", features: "SAML SSO, private teamspaces, 90-day history" }
+          ]
+        },
+        {
+          id: "canva",
+          name: "Canva",
+          initials: "CV",
+          color: "#0284C7",
+          category: "Design & Creative",
+          currency: "USD",
+          cycle: "monthly",
+          amount: 15,
+          plan: "Pro",
+          manageUrl: "https://www.canva.com/settings/billing-and-teams",
+          cancelSteps: [
+            "Navigate to Settings → Billing & Plans.",
+            "Click the menu next to your Canva Pro plan and select 'Cancel plan'.",
+            "Download any Brand Kit assets or transparent exports before the cycle ends."
+          ],
+          plans: [
+            { name: "Free", monthly: 0, yearly: 0, currency: "USD", features: "Core templates & 5 GB storage" },
+            { name: "Pro", monthly: 15, yearly: 120, currency: "USD", features: "Brand Kits, Background Remover, Magic Resize" },
+            { name: "Teams", monthly: 10, yearly: 100, currency: "USD", features: "Per-person collaboration & approval workflows" }
+          ]
+        }
+      ];
+
+      // ---- Date helpers (local timezone-safe) ----
+      function toDateStr(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+      function parseLocalDate(str) {
+        if (!str) return new Date();
+        const [y, m, d] = str.split("-").map(Number);
+        return new Date(y, (m || 1) - 1, d || 1);
+      }
+      function todayLocal() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+      function addDays(base, days) {
+        const d = new Date(base.getTime());
+        d.setDate(d.getDate() + days);
+        return d;
+      }
+      function daysUntil(dateStr) {
+        const target = parseLocalDate(dateStr);
+        const today = todayLocal();
+        return Math.round((target - today) / (1000 * 60 * 60 * 24));
+      }
+      function formatDate(dateStr, opts) {
+        const d = parseLocalDate(dateStr);
+        return d.toLocaleDateString(undefined, opts || { month: "short", day: "numeric", year: "numeric" });
+      }
+      function advanceDateByCycle(dateStr, cycle) {
+        const d = parseLocalDate(dateStr);
+        if (cycle === "weekly") d.setDate(d.getDate() + 7);
+        else if (cycle === "quarterly") d.setMonth(d.getMonth() + 3);
+        else if (cycle === "yearly") d.setFullYear(d.getFullYear() + 1);
+        else d.setMonth(d.getMonth() + 1);
+        return toDateStr(d);
+      }
+
+      // Ensure sample renewal dates are always upcoming from today
+      function getInitialSampleState() {
+        const t = todayLocal();
+        const subscriptions = [
+          {
+            id: "sub_netflix",
+            presetId: "netflix",
+            name: "Netflix",
+            initials: "NF",
+            color: "#D9232E",
+            category: "Streaming",
+            plan: "Premium",
+            amount: 7000,
+            currency: "NGN",
+            cycle: "monthly",
+            nextRenewal: toDateStr(addDays(t, 2)),
+            status: "active",
+            usage: "medium",
+            paymentMethod: "GTBank Virtual Card ••4821",
+            manageUrl: "https://www.netflix.com/account",
+            remindDays: 3,
+            notes: "Shared at home — check if Standard (2 screens) is enough."
+          },
+          {
+            id: "sub_showmax",
+            presetId: "showmax",
+            name: "Showmax",
+            initials: "SM",
+            color: "#0EA5E9",
+            category: "Streaming",
+            plan: "Entertainment",
+            amount: 3500,
+            currency: "NGN",
+            cycle: "monthly",
+            nextRenewal: toDateStr(addDays(t, 11)),
+            status: "active",
+            usage: "low",
+            paymentMethod: "Kuda Debit ••1094",
+            manageUrl: "https://www.showmax.com/account",
+            remindDays: 3,
+            notes: "Barely watched this month — good candidate to pause or cancel."
+          },
+          {
+            id: "sub_chatgpt",
+            presetId: "chatgpt",
+            name: "ChatGPT",
+            initials: "GP",
+            color: "#10A37F",
+            category: "AI & Productivity",
+            plan: "Plus",
+            amount: 20,
+            currency: "USD",
+            cycle: "monthly",
+            nextRenewal: toDateStr(addDays(t, 6)),
+            status: "active",
+            usage: "high",
+            paymentMethod: "USD Virtual Card ••7710",
+            manageUrl: "https://chatgpt.com/#settings/Subscription",
+            remindDays: 3,
+            notes: "Daily work tool."
+          },
+          {
+            id: "sub_adobe",
+            presetId: "adobe",
+            name: "Adobe Creative Cloud",
+            initials: "CC",
+            color: "#E11D48",
+            category: "Design & Creative",
+            plan: "All Apps",
+            amount: 59.99,
+            currency: "USD",
+            cycle: "monthly",
+            nextRenewal: toDateStr(addDays(t, 15)),
+            status: "active",
+            usage: "low",
+            paymentMethod: "USD Virtual Card ••7710",
+            manageUrl: "https://account.adobe.com/plans",
+            remindDays: 5,
+            notes: "Mainly using Photoshop & Lightroom — Photography plan is much cheaper."
+          },
+          {
+            id: "sub_spotify",
+            presetId: "spotify",
+            name: "Spotify",
+            initials: "SP",
+            color: "#1DB954",
+            category: "Music & Audio",
+            plan: "Individual",
+            amount: 1300,
+            currency: "NGN",
+            cycle: "monthly",
+            nextRenewal: toDateStr(addDays(t, 19)),
+            status: "active",
+            usage: "high",
+            paymentMethod: "GTBank Virtual Card ••4821",
+            manageUrl: "https://www.spotify.com/account/overview/",
+            remindDays: 3,
+            notes: "Used daily during commute."
+          },
+          {
+            id: "sub_icloud",
+            presetId: "icloud",
+            name: "iCloud+",
+            initials: "iC",
+            color: "#2563EB",
+            category: "Cloud & Storage",
+            plan: "200 GB",
+            amount: 2.99,
+            currency: "USD",
+            cycle: "monthly",
+            nextRenewal: toDateStr(addDays(t, 9)),
+            status: "active",
+            usage: "high",
+            paymentMethod: "Apple Pay ••4821",
+            manageUrl: "https://support.apple.com/en-us/118428",
+            remindDays: 3,
+            notes: "Phone photo backup — currently using 118 GB."
+          },
+          {
+            id: "sub_github",
+            presetId: "github",
+            name: "GitHub",
+            initials: "GH",
+            color: "#334155",
+            category: "Developer",
+            plan: "Copilot Individual",
+            amount: 10,
+            currency: "USD",
+            cycle: "monthly",
+            nextRenewal: toDateStr(addDays(t, 24)),
+            status: "active",
+            usage: "high",
+            paymentMethod: "USD Virtual Card ••7710",
+            manageUrl: "https://github.com/settings/billing",
+            remindDays: 3,
+            notes: "Switching to yearly saves $20/yr."
+          },
+          {
+            id: "sub_starlink",
+            presetId: "starlink",
+            name: "Starlink",
+            initials: "SL",
+            color: "#0F172A",
+            category: "Internet & Mobile",
+            plan: "Residential",
+            amount: 57000,
+            currency: "NGN",
+            cycle: "monthly",
+            nextRenewal: toDateStr(addDays(t, 5)),
+            status: "active",
+            usage: "high",
+            paymentMethod: "Paystack Card ••3329",
+            manageUrl: "https://www.starlink.com/account/home",
+            remindDays: 5,
+            notes: "Primary home & remote work internet."
+          },
+          {
+            id: "sub_canva",
+            presetId: "canva",
+            name: "Canva",
+            initials: "CV",
+            color: "#0284C7",
+            category: "Design & Creative",
+            plan: "Pro",
+            amount: 15,
+            currency: "USD",
+            cycle: "monthly",
+            nextRenewal: toDateStr(addDays(t, 28)),
+            status: "paused",
+            usage: "unused",
+            paymentMethod: "USD Virtual Card ••7710",
+            manageUrl: "https://www.canva.com/settings/billing-and-teams",
+            remindDays: 3,
+            notes: "Paused between client projects."
+          },
+          {
+            id: "sub_notion",
+            presetId: "notion",
+            name: "Notion",
+            initials: "NT",
+            color: "#475569",
+            category: "AI & Productivity",
+            plan: "Plus",
+            amount: 120,
+            currency: "USD",
+            cycle: "yearly",
+            nextRenewal: toDateStr(addDays(t, 142)),
+            status: "active",
+            usage: "medium",
+            paymentMethod: "USD Virtual Card ••7710",
+            manageUrl: "https://www.notion.so/my-account",
+            remindDays: 7,
+            notes: "Personal knowledge base & project docs."
+          },
+          {
+            id: "sub_youtube",
+            presetId: "youtube",
+            name: "YouTube Premium",
+            initials: "YT",
+            color: "#EF4444",
+            category: "Streaming",
+            plan: "Individual",
+            amount: 1100,
+            currency: "NGN",
+            cycle: "monthly",
+            nextRenewal: toDateStr(addDays(t, -12)),
+            status: "canceled",
+            usage: "unused",
+            paymentMethod: "Kuda Debit ••1094",
+            manageUrl: "https://www.youtube.com/paid_memberships",
+            remindDays: 3,
+            notes: "Canceled after consolidating music to Spotify.",
+            canceledAt: toDateStr(addDays(t, -12)),
+            cancelReason: "Duplicate streaming / music plan"
+          }
+        ];
+
+        const history = [
+          {
+            id: "hist_1",
+            date: toDateStr(addDays(t, -12)),
+            type: "canceled",
+            subId: "sub_youtube",
+            subName: "YouTube Premium",
+            summary: "Canceled Individual plan",
+            monthlyDeltaUSD: -1100 / DEFAULT_RATES.NGN,
+            note: "Duplicate streaming / music plan"
+          },
+          {
+            id: "hist_2",
+            date: toDateStr(addDays(t, -25)),
+            type: "upgraded",
+            subId: "sub_icloud",
+            subName: "iCloud+",
+            summary: "Upgraded 50 GB → 200 GB",
+            monthlyDeltaUSD: 2.0,
+            note: "Needed more backup space"
+          },
+          {
+            id: "hist_3",
+            date: toDateStr(addDays(t, -38)),
+            type: "added",
+            subId: "sub_notion",
+            subName: "Notion",
+            summary: "Added Plus (yearly billing)",
+            monthlyDeltaUSD: 10,
+            note: "Saved $24/yr vs monthly"
+          }
+        ];
+
+        return {
+          displayCurrency: "USD",
+          rates: { ...DEFAULT_RATES },
+          userEmail: "",
+          isSampleData: true,
+          dismissedBanner: false,
+          subscriptions,
+          history
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.subscriptions)) {
+              return {
+                displayCurrency: CURRENCIES[parsed.displayCurrency] ? parsed.displayCurrency : "USD",
+                rates: { ...DEFAULT_RATES, ...(parsed.rates || {}) },
+                userEmail: parsed.userEmail || "",
+                isSampleData: Boolean(parsed.isSampleData),
+                dismissedBanner: Boolean(parsed.dismissedBanner),
+                subscriptions: parsed.subscriptions,
+                history: Array.isArray(parsed.history) ? parsed.history : []
+              };
+            }
+          }
+        } catch (e) {
+          // Storage unavailable — fall back to in-memory sample state
+        }
+        return getInitialSampleState();
+      }
+
+      let state = loadState();
+      let activeTab = "overview";
+      let subFilters = { search: "", category: "all", status: "active", sort: "renewal" };
+      let selectedCategoryChart = null;
+      let selectedMonthChart = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // ignore quota/sandbox errors
+        }
+      }
+
+      // ---- Math & formatting helpers ----
+      function toUSD(amount, currency) {
+        const rate = Number(state.rates[currency]) || 1;
+        return Number(amount || 0) / rate;
+      }
+      function fromUSD(usd, targetCurrency) {
+        const rate = Number(state.rates[targetCurrency]) || 1;
+        return Number(usd || 0) * rate;
+      }
+      function convertAmount(amount, fromCurr, toCurr) {
+        if (fromCurr === toCurr) return Number(amount || 0);
+        return fromUSD(toUSD(amount, fromCurr), toCurr);
+      }
+      function monthlyEquivalent(amount, cycle) {
+        const n = Number(amount || 0);
+        if (cycle === "weekly") return (n * 52) / 12;
+        if (cycle === "quarterly") return n / 3;
+        if (cycle === "yearly") return n / 12;
+        return n;
+      }
+      function subMonthlyUSD(sub) {
+        return toUSD(monthlyEquivalent(sub.amount, sub.cycle), sub.currency);
+      }
+      function formatMoney(amount, currency, compact = false) {
+        const meta = CURRENCIES[currency] || CURRENCIES.USD;
+        const val = Number(amount || 0);
+        const abs = Math.abs(val);
+        let formatted;
+        if (compact && abs >= 1_000_000) {
+          formatted = (abs / 1_000_000).toFixed(2).replace(/\.?0+$/, "") + "M";
+        } else if (compact && abs >= 10_000 && currency === "NGN") {
+          formatted = (abs / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+        } else {
+          formatted = abs.toLocaleString(undefined, {
+            minimumFractionDigits: meta.decimals,
+            maximumFractionDigits: meta.decimals
+          });
+        }
+        return `${val < 0 ? "-" : ""}${meta.symbol}${formatted}`;
+      }
+      function formatDisplay(usdAmount, compact = false) {
+        return formatMoney(fromUSD(usdAmount, state.displayCurrency), state.displayCurrency, compact);
+      }
+      function cycleLabel(cycle) {
+        return { weekly: "wk", monthly: "mo", quarterly: "qtr", yearly: "yr" }[cycle] || "mo";
+      }
+      function cycleFull(cycle) {
+        return { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" }[cycle] || "Monthly";
+      }
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      function getPreset(sub) {
+        if (sub.presetId) {
+          const found = SERVICE_PRESETS.find((p) => p.id === sub.presetId);
+          if (found) return found;
+        }
+        return SERVICE_PRESETS.find((p) => p.name.toLowerCase() === (sub.name || "").toLowerCase()) || null;
+      }
+      function safeUrl(url) {
+        if (!url) return "";
+        try {
+          const parsed = new URL(url.startsWith("http") ? url : "https://" + url);
+          if (parsed.protocol === "https:" || parsed.protocol === "http:") return parsed.href;
+        } catch (e) {}
+        return "";
+      }
+      function uid(prefix = "id") {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+      function showToast(msg, icon = "check") {
+        const root = document.getElementById("toast-root");
+        const el = document.createElement("div");
+        el.className = "toast";
+        const iconSvg =
+          icon === "warn"
+            ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+            : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>`;
+        el.innerHTML = `${iconSvg}<span>${escapeHtml(msg)}</span>`;
+        root.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transform = "translateY(6px)";
+          el.style.transition = "all 0.2s ease";
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard
+            .writeText(text)
+            .then(() => showToast(successMsg || "Copied to clipboard"))
+            .catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast(successMsg || "Copied to clipboard");
+        } catch (e) {
+          showToast("Select and copy manually", "warn");
+        }
+        ta.remove();
+      }
+
+      // ---- Savings & Opportunity Engine ----
+      function getSmartInsights() {
+        const active = state.subscriptions.filter((s) => s.status === "active");
+        const insights = [];
+        let potentialMonthlyUSD = 0;
+
+        // 1. Low / Unused subscriptions
+        active.forEach((s) => {
+          if (s.usage === "low" || s.usage === "unused") {
+            const moUSD = subMonthlyUSD(s);
+            potentialMonthlyUSD += moUSD;
+            insights.push({
+              id: `unused_${s.id}`,
+              kind: "cancel",
+              severity: s.usage === "unused" ? "error" : "warning",
+              sub: s,
+              title: `${s.name} has ${s.usage === "unused" ? "no recent" : "low"} usage`,
+              detail: `Canceling or pausing frees up ${formatDisplay(moUSD)}/mo (${formatDisplay(moUSD * 12)}/yr).`,
+              monthlySaveUSD: moUSD,
+              actionLabel: "Cancel / Pause"
+            });
+          }
+        });
+
+        // 2. Annual billing switch opportunities
+        active.forEach((s) => {
+          if (s.cycle !== "monthly") return;
+          const preset = getPreset(s);
+          if (!preset || !preset.plans) return;
+          const match = preset.plans.find((p) => p.name.toLowerCase() === (s.plan || "").toLowerCase());
+          if (match && match.yearly && match.yearly > 0) {
+            const curAnnual = s.amount * 12;
+            const saveNative = curAnnual - match.yearly;
+            if (saveNative > 0) {
+              const saveMoUSD = toUSD(saveNative / 12, match.currency || s.currency);
+              // Only count annual savings if not already flagged for cancellation
+              if (s.usage !== "low" && s.usage !== "unused") {
+                potentialMonthlyUSD += saveMoUSD;
+              }
+              insights.push({
+                id: `annual_${s.id}`,
+                kind: "upgrade",
+                severity: "success",
+                sub: s,
+                title: `Switch ${s.name} to yearly billing`,
+                detail: `Save ${Math.round((saveNative / curAnnual) * 100)}% (${formatDisplay(saveMoUSD * 12)}/yr) on the same ${s.plan} plan.`,
+                monthlySaveUSD: saveMoUSD,
+                actionLabel: "Compare plans"
+              });
+            }
+          }
+        });
+
+        // 3. Duplicate category alerts (Streaming, AI & Productivity, Music & Audio)
+        const overlapCats = ["Streaming", "Music & Audio", "Design & Creative"];
+        overlapCats.forEach((cat) => {
+          const group = active.filter((s) => s.category === cat);
+          if (group.length >= 2) {
+            const totalMo = group.reduce((acc, s) => acc + subMonthlyUSD(s), 0);
+            insights.push({
+              id: `dup_${cat}`,
+              kind: "review",
+              severity: "neutral",
+              category: cat,
+              title: `${group.length} active ${cat} plans (${formatDisplay(totalMo)}/mo)`,
+              detail: `${group.map((g) => g.name).join(", ")} overlap in ${cat}. Consider rotating one per month.`,
+              actionLabel: "Filter category"
+            });
+          }
+        });
+
+        return { insights, potentialMonthlyUSD };
+      }
+
+      // 12-month renewal cashflow projection (shows exact billing-month spikes)
+      function getMonthlyCashflow() {
+        const active = state.subscriptions.filter((s) => s.status === "active");
+        const today = todayLocal();
+        const months = [];
+        for (let i = 0; i < 12; i++) {
+          const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+          months.push({
+            year: d.getFullYear(),
+            month: d.getMonth(),
+            label: d.toLocaleDateString(undefined, { month: "short" }),
+            fullLabel: d.toLocaleDateString(undefined, { month: "long", year: "numeric" }),
+            totalUSD: 0,
+            items: []
+          });
+        }
+        const horizonEnd = new Date(today.getFullYear(), today.getMonth() + 12, 0);
+        active.forEach((sub) => {
+          let cursor = parseLocalDate(sub.nextRenewal);
+          // Rewind/advance if past
+          let guard = 0;
+          while (cursor < today && guard < 120) {
+            cursor = parseLocalDate(advanceDateByCycle(toDateStr(cursor), sub.cycle));
+            guard++;
+          }
+          const chargeUSD = toUSD(sub.amount, sub.currency);
+          guard = 0;
+          while (cursor <= horizonEnd && guard < 60) {
+            const idx = (cursor.getFullYear() - today.getFullYear()) * 12 + (cursor.getMonth() - today.getMonth());
+            if (idx >= 0 && idx < 12) {
+              months[idx].totalUSD += chargeUSD;
+              months[idx].items.push({ name: sub.name, amountUSD: chargeUSD, date: toDateStr(cursor) });
+            }
+            cursor = parseLocalDate(advanceDateByCycle(toDateStr(cursor), sub.cycle));
+            guard++;
+          }
+        });
+        return months;
+      }
+
+      function getCategoryBreakdown() {
+        const active = state.subscriptions.filter((s) => s.status === "active");
+        const map = new Map();
+        active.forEach((s) => {
+          const cur = map.get(s.category) || 0;
+          map.set(s.category, cur + subMonthlyUSD(s));
+        });
+        return Array.from(map.entries())
+          .map(([category, monthlyUSD]) => ({ category, monthlyUSD }))
+          .sort((a, b) => b.monthlyUSD - a.monthlyUSD);
+      }
+
+      // ---- Calendar (.ics) export ----
+      function downloadICS(subs, filename = "subwatch-renewals.ics") {
+        const lines = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//SubWatch//Subscription Reminders//EN",
+          "CALSCALE:GREGORIAN",
+          "METHOD:PUBLISH"
+        ];
+        subs.forEach((sub) => {
+          const d = parseLocalDate(sub.nextRenewal);
+          const dtStart = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+          const end = addDays(d, 1);
+          const dtEnd = `${end.getFullYear()}${String(end.getMonth() + 1).padStart(2, "0")}${String(end.getDate()).padStart(2, "0")}`;
+          const rrule =
+            sub.cycle === "weekly"
+              ? "FREQ=WEEKLY"
+              : sub.cycle === "quarterly"
+              ? "FREQ=MONTHLY;INTERVAL=3"
+              : sub.cycle === "yearly"
+              ? "FREQ=YEARLY"
+              : "FREQ=MONTHLY";
+          const remindDays = Number(sub.remindDays) || 3;
+          const desc = `Plan: ${sub.plan} | Amount: ${formatMoney(sub.amount, sub.currency)}/${cycleLabel(sub.cycle)}${
+            sub.manageUrl ? ` | Manage: ${sub.manageUrl}` : ""
+          }`;
+          lines.push(
+            "BEGIN:VEVENT",
+            `UID:${sub.id}@subwatch.local`,
+            `DTSTAMP:${dtStart}T090000Z`,
+            `DTSTART;VALUE=DATE:${dtStart}`,
+            `DTEND;VALUE=DATE:${dtEnd}`,
+            `RRULE:${rrule}`,
+            `SUMMARY:${sub.name} renewal (${formatMoney(sub.amount, sub.currency)})`,
+            `DESCRIPTION:${desc.replace(/,/g, "\\,").replace(/;/g, "\\;")}`,
+            "BEGIN:VALARM",
+            "ACTION:DISPLAY",
+            `DESCRIPTION:Upcoming ${sub.name} renewal in ${remindDays} days`,
+            `TRIGGER:-P${remindDays}D`,
+            "END:VALARM",
+            "END:VEVENT"
+          );
+        });
+        lines.push("END:VCALENDAR");
+        const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast(`Downloaded ${subs.length === 1 ? subs[0].name : "all renewals"} reminder (.ics)`);
+      }
+
+      // ---- Renderers ----
+      function renderAll() {
+        // Header sync
+        document.getElementById("display-currency").value = state.displayCurrency;
+        document.getElementById("fx-footnote").textContent = `FX estimate: $1 = ₦${Number(state.rates.NGN).toLocaleString()} · £${state.rates.GBP} · €${state.rates.EUR} (editable in Rates & Data)`;
+
+        const banner = document.getElementById("sample-banner");
+        if (state.isSampleData && !state.dismissedBanner) banner.classList.remove("hidden");
+        else banner.classList.add("hidden");
+
+        // Tab badges
+        const activeSubs = state.subscriptions.filter((s) => s.status === "active");
+        const dueSoonCount = activeSubs.filter((s) => {
+          const d = daysUntil(s.nextRenewal);
+          return d >= 0 && d <= 7;
+        }).length;
+        document.getElementById("tab-count-subs").textContent = activeSubs.length;
+        const dueBadge = document.getElementById("tab-count-due");
+        if (dueSoonCount > 0) {
+          dueBadge.textContent = `${dueSoonCount} due`;
+          dueBadge.classList.remove("hidden");
+        } else {
+          dueBadge.classList.add("hidden");
+        }
+
+        // Toggle active tab panel
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.tab === activeTab);
+        });
+        ["overview", "subscriptions", "calendar", "savings"].forEach((t) => {
+          document.getElementById(`view-${t}`).classList.toggle("hidden", t !== activeTab);
+        });
+
+        if (activeTab === "overview") renderOverview();
+        else if (activeTab === "subscriptions") renderSubscriptions();
+        else if (activeTab === "calendar") renderCalendar();
+        else if (activeTab === "savings") renderSavings();
+      }
+
+      function usageBadge(usage) {
+        if (usage === "high") return `<span class="badge-chip tint-success">High use</span>`;
+        if (usage === "medium") return `<span class="badge-chip tint-neutral">Moderate</span>`;
+        if (usage === "low") return `<span class="badge-chip tint-warning">Low use</span>`;
+        return `<span class="badge-chip tint-error">Unused</span>`;
+      }
+
+      function dueLabel(dateStr, status) {
+        if (status === "canceled") return { text: "Canceled", cls: "tint-neutral" };
+        if (status === "paused") return { text: "Paused", cls: "tint-warning" };
+        const d = daysUntil(dateStr);
+        if (d < 0) return { text: `Overdue ${Math.abs(d)}d`, cls: "tint-error" };
+        if (d === 0) return { text: "Renews today", cls: "tint-error" };
+        if (d === 1) return { text: "Tomorrow", cls: "tint-warning" };
+        if (d <= 7) return { text: `In ${d} days`, cls: "tint-warning" };
+        return { text: `In ${d} days`, cls: "tint-neutral" };
+      }
+
+      function renderOverview() {
+        const container = document.getElementById("view-overview");
+        const active = state.subscriptions.filter((s) => s.status === "active");
+        const monthlyTotalUSD = active.reduce((sum, s) => sum + subMonthlyUSD(s), 0);
+        const annualTotalUSD = monthlyTotalUSD * 12;
+
+        const dueNext14 = active
+          .filter((s) => {
+            const d = daysUntil(s.nextRenewal);
+            return d >= 0 && d <= 14;
+          })
+          .sort((a, b) => daysUntil(a.nextRenewal) - daysUntil(b.nextRenewal));
+        const dueNext14USD = dueNext14.reduce((sum, s) => sum + toUSD(s.amount, s.currency), 0);
+
+        const { insights, potentialMonthlyUSD } = getSmartInsights();
+        const realizedMonthlySavedUSD = state.history.reduce((sum, h) => {
+          if (h.monthlyDeltaUSD < 0) return sum + Math.abs(h.monthlyDeltaUSD);
+          return sum;
+        }, 0);
+
+        const catData = getCategoryBreakdown();
+        const cashflow = getMonthlyCashflow();
+
+        // SVG Donut
+        const donutRadius = 64;
+        const circumference = 2 * Math.PI * donutRadius;
+        let offset = 0;
+        const donutSlices = catData
+          .map((item, i) => {
+            const pct = monthlyTotalUSD > 0 ? item.monthlyUSD / monthlyTotalUSD : 0;
+            const dash = pct * circumference;
+            const color = CHART_COLORS[i % CHART_COLORS.length];
+            const isSelected = selectedCategoryChart === item.category;
+            const isDimmed = selectedCategoryChart && !isSelected;
+            const slice = `<circle class="donut-slice" cx="90" cy="90" r="${donutRadius}" fill="none" stroke="${color}" stroke-width="${isSelected ? 22 : 18}" stroke-dasharray="${Math.max(dash - 1.5, 0)} ${circumference}" stroke-dashoffset="${-offset}" transform="rotate(-90 90 90)" style="opacity:${isDimmed ? 0.3 : 1}" data-cat="${escapeHtml(item.category)}"></circle>`;
+            offset += dash;
+            return slice;
+          })
+          .join("");
+
+        const centerLabel = selectedCategoryChart
+          ? catData.find((c) => c.category === selectedCategoryChart)
+          : null;
+
+        // SVG Cashflow Bar Chart
+        const maxBar = Math.max(...cashflow.map((m) => m.totalUSD), 10);
+        const barW = 28;
+        const gap = 14;
+        const chartW = cashflow.length * (barW + gap) + 16;
+        const chartH = 152;
+        const plotBottom = 122;
+        const plotTop = 18;
+        const barsSvg = cashflow
+          .map((m, idx) => {
+            const x = 14 + idx * (barW + gap);
+            const h = Math.max((m.totalUSD / maxBar) * (plotBottom - plotTop), m.totalUSD > 0 ? 4 : 0);
+            const y = plotBottom - h;
+            const isSel = selectedMonthChart === idx;
+            const fill = isSel ? "var(--primary)" : "var(--chart-1)";
+            const op = selectedMonthChart !== null && !isSel ? 0.42 : 1;
+            return `
+              <g class="bar-rect" data-month="${idx}">
+                <rect x="${x}" y="${plotTop}" width="${barW}" height="${plotBottom - plotTop}" fill="transparent"></rect>
+                <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="5" fill="${fill}" style="opacity:${op}"></rect>
+                ${
+                  isSel || m.totalUSD === maxBar
+                    ? `<text x="${x + barW / 2}" y="${Math.max(y - 5, 13)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)" class="tabular-nums">${escapeHtml(formatDisplay(m.totalUSD, true))}</text>`
+                    : ""
+                }
+                <text x="${x + barW / 2}" y="${plotBottom + 18}" text-anchor="middle" font-size="12" fill="${isSel ? "var(--foreground)" : "var(--muted-foreground)"}" font-weight="${isSel ? "600" : "400"}">${escapeHtml(m.label)}</text>
+              </g>
+            `;
+          })
+          .join("");
+
+        const activeMonthDetail = selectedMonthChart !== null ? cashflow[selectedMonthChart] : null;
+
+        container.innerHTML = `
+          <!-- KPI Row -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="surface-card p-4">
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">Monthly spend</div>
+              <div class="text-2xl font-semibold tracking-tight mt-1 tabular-nums">${formatDisplay(monthlyTotalUSD)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">${active.length} active plan${active.length === 1 ? "" : "s"}</div>
+            </div>
+            <div class="surface-card p-4">
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">Annual projection</div>
+              <div class="text-2xl font-semibold tracking-tight mt-1 tabular-nums">${formatDisplay(annualTotalUSD, true)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">Est. 12-month run rate</div>
+            </div>
+            <div class="surface-card p-4">
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">Due in 14 days</div>
+              <div class="text-2xl font-semibold tracking-tight mt-1 tabular-nums">${formatDisplay(dueNext14USD)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">${dueNext14.length} upcoming charge${dueNext14.length === 1 ? "" : "s"}</div>
+            </div>
+            <div class="surface-card p-4">
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">Potential savings</div>
+              <div class="text-2xl font-semibold tracking-tight mt-1 tabular-nums" style="color: var(--success);">${formatDisplay(potentialMonthlyUSD * 12, true)}<span class="text-xs font-normal text-[var(--muted-foreground)]">/yr</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">${realizedMonthlySavedUSD > 0 ? `Already saved ${formatDisplay(realizedMonthlySavedUSD)}/mo` : `${formatDisplay(potentialMonthlyUSD)}/mo actionable`}</div>
+            </div>
+          </section>
+
+          <!-- Charts Row -->
+          <section class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <!-- Spend by Category -->
+            <div class="surface-card p-4 lg:col-span-2 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold">Spend by category</h2>
+                ${selectedCategoryChart ? `<button class="text-xs text-[var(--primary)] hover:underline cursor-pointer" data-action="clear-cat">Clear filter</button>` : `<span class="text-xs text-[var(--muted-foreground)]">Click slice</span>`}
+              </div>
+              ${
+                active.length === 0
+                  ? `<div class="py-12 text-center text-xs text-[var(--muted-foreground)]">Add a subscription to see your breakdown.</div>`
+                  : `
+                  <div class="flex flex-col sm:flex-row lg:flex-col items-center gap-4 flex-1">
+                    <div class="relative shrink-0" style="width:180px;height:180px;">
+                      <svg width="180" height="180" viewBox="0 0 180 180">${donutSlices}</svg>
+                      <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
+                        <span class="text-xs text-[var(--muted-foreground)] truncate max-w-full">${centerLabel ? escapeHtml(centerLabel.category) : "Total / mo"}</span>
+                        <span class="text-base font-semibold tabular-nums mt-0.5">${formatDisplay(centerLabel ? centerLabel.monthlyUSD : monthlyTotalUSD, true)}</span>
+                      </div>
+                    </div>
+                    <div class="w-full space-y-1.5 flex-1">
+                      ${catData
+                        .map((c, i) => {
+                          const pct = monthlyTotalUSD > 0 ? Math.round((c.monthlyUSD / monthlyTotalUSD) * 100) : 0;
+                          const isSel = selectedCategoryChart === c.category;
+                          return `
+                          <button type="button" data-cat-legend="${escapeHtml(c.category)}" class="w-full flex items-center justify-between gap-2 text-xs px-2 py-1.5 rounded-lg transition cursor-pointer ${isSel ? "tint-primary" : "legend-row"}">
+                            <span class="flex items-center gap-2 min-w-0">
+                              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${CHART_COLORS[i % CHART_COLORS.length]};"></span>
+                              <span class="truncate">${escapeHtml(c.category)}</span>
+                            </span>
+                            <span class="tabular-nums font-medium shrink-0">${formatDisplay(c.monthlyUSD, true)} <span class="text-[var(--muted-foreground)] font-normal">${pct}%</span></span>
+                          </button>`;
+                        })
+                        .join("")}
+                    </div>
+                  </div>`
+              }
+            </div>
+
+            <!-- 12-Month Renewal Cashflow -->
+            <div class="surface-card p-4 lg:col-span-3 flex flex-col">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div>
+                  <h2 class="text-sm font-semibold">12-month billing cashflow</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Shows exact months when annual & quarterly renewals hit</p>
+                </div>
+                ${selectedMonthChart !== null ? `<button class="text-xs text-[var(--primary)] hover:underline cursor-pointer" data-action="clear-month">Clear</button>` : ""}
+              </div>
+              <div class="w-full overflow-x-auto no-scrollbar pt-2">
+                <svg viewBox="0 0 ${chartW} ${chartH}" class="w-full" style="min-width: 460px; max-height: 210px;">
+                  <line x1="8" y1="${plotBottom}" x2="${chartW - 8}" y2="${plotBottom}" stroke="var(--card-border)" stroke-width="1"></line>
+                  ${barsSvg}
+                </svg>
+              </div>
+              ${
+                activeMonthDetail
+                  ? `
+                  <div class="mt-3 pt-3 border-t border-[var(--card-border)]">
+                    <div class="flex items-center justify-between text-xs mb-2">
+                      <span class="font-semibold">${escapeHtml(activeMonthDetail.fullLabel)} — ${activeMonthDetail.items.length} charge${activeMonthDetail.items.length === 1 ? "" : "s"}</span>
+                      <span class="font-semibold tabular-nums">${formatDisplay(activeMonthDetail.totalUSD)}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${activeMonthDetail.items
+                        .map(
+                          (it) => `<span class="badge-chip tint-neutral tabular-nums">${escapeHtml(it.name)} · ${formatDisplay(it.amountUSD, true)}</span>`
+                        )
+                        .join("")}
+                    </div>
+                  </div>`
+                  : `<div class="mt-auto pt-3 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)] flex items-center justify-between">
+                      <span>Tap any bar to see which subscriptions renew that month.</span>
+                      <span class="tabular-nums font-medium text-[var(--foreground)]">Peak: ${formatDisplay(Math.max(...cashflow.map((m) => m.totalUSD), 0), true)}</span>
+                    </div>`
+              }
+            </div>
+          </section>
+
+          <!-- Actionable Bottom Grid: Upcoming Renewals + Smart Recommendations -->
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Upcoming Renewals -->
+            <div class="surface-card p-4">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold">Upcoming renewals</h2>
+                <button class="text-xs text-[var(--primary)] font-medium hover:underline cursor-pointer" data-goto-tab="calendar">View calendar →</button>
+              </div>
+              ${
+                dueNext14.length === 0
+                  ? `<div class="py-8 text-center text-xs text-[var(--muted-foreground)]">No renewals due in the next 14 days.</div>`
+                  : `<div class="divide-y divide-[var(--card-border)]">
+                      ${dueNext14
+                        .slice(0, 5)
+                        .map((s) => {
+                          const due = dueLabel(s.nextRenewal, s.status);
+                          return `
+                          <div class="py-2.5 flex items-center gap-3">
+                            <div class="service-avatar" style="background:${escapeHtml(s.color)}; width:34px; height:34px; font-size:12px;">${escapeHtml(s.initials)}</div>
+                            <div class="min-w-0 flex-1">
+                              <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-sm font-medium truncate">${escapeHtml(s.name)}</span>
+                                <span class="badge-chip ${due.cls}">${due.text}</span>
+                              </div>
+                              <div class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(s.plan)} · ${formatDate(s.nextRenewal, { month: "short", day: "numeric" })}</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                              <div class="text-sm font-semibold tabular-nums">${formatMoney(s.amount, s.currency)}</div>
+                              <div class="flex items-center justify-end gap-1 mt-0.5">
+                                <button class="text-xs text-[var(--primary)] hover:underline cursor-pointer" data-open-upgrade="${escapeHtml(s.id)}">Plan</button>
+                                <span class="text-xs text-[var(--muted-foreground)]">·</span>
+                                <button class="text-xs text-[var(--error)] hover:underline cursor-pointer" data-open-cancel="${escapeHtml(s.id)}">Cancel</button>
+                              </div>
+                            </div>
+                          </div>`;
+                        })
+                        .join("")}
+                    </div>`
+              }
+            </div>
+
+            <!-- Cancel / Upgrade Recommendations -->
+            <div class="surface-card p-4">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold">Savings & plan suggestions</h2>
+                <span class="badge-chip tint-primary">${insights.length} item${insights.length === 1 ? "" : "s"}</span>
+              </div>
+              ${
+                insights.length === 0
+                  ? `<div class="py-8 text-center text-xs text-[var(--muted-foreground)]">Everything looks optimized! No unused plans or quick savings flagged.</div>`
+                  : `<div class="space-y-2.5">
+                      ${insights
+                        .slice(0, 4)
+                        .map((ins) => {
+                          const chipCls =
+                            ins.severity === "error"
+                              ? "tint-error"
+                              : ins.severity === "warning"
+                              ? "tint-warning"
+                              : ins.severity === "success"
+                              ? "tint-success"
+                              : "tint-neutral";
+                          return `
+                          <div class="surface-subtle p-3 flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-xs font-semibold">${escapeHtml(ins.title)}</span>
+                                ${ins.monthlySaveUSD ? `<span class="badge-chip ${chipCls} tabular-nums">Save ${formatDisplay(ins.monthlySaveUSD)}/mo</span>` : ""}
+                              </div>
+                              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(ins.detail)}</p>
+                            </div>
+                            ${
+                              ins.kind === "cancel"
+                                ? `<button class="btn btn-danger btn-sm shrink-0" data-open-cancel="${escapeHtml(ins.sub.id)}">${ins.actionLabel}</button>`
+                                : ins.kind === "upgrade"
+                                ? `<button class="btn btn-secondary btn-sm shrink-0" data-open-upgrade="${escapeHtml(ins.sub.id)}">${ins.actionLabel}</button>`
+                                : `<button class="btn btn-secondary btn-sm shrink-0" data-filter-cat="${escapeHtml(ins.category)}">${ins.actionLabel}</button>`
+                            }
+                          </div>`;
+                        })
+                        .join("")}
+                    </div>`
+              }
+            </div>
+          </section>
+        `;
+
+        // Bind overview events
+        container.querySelectorAll("[data-cat]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const cat = el.dataset.cat;
+            selectedCategoryChart = selectedCategoryChart === cat ? null : cat;
+            renderOverview();
+          });
+        });
+        container.querySelectorAll("[data-cat-legend]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const cat = el.dataset.catLegend;
+            selectedCategoryChart = selectedCategoryChart === cat ? null : cat;
+            renderOverview();
+          });
+        });
+        container.querySelectorAll("[data-month]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const idx = Number(el.dataset.month);
+            selectedMonthChart = selectedMonthChart === idx ? null : idx;
+            renderOverview();
+          });
+        });
+        const clrCat = container.querySelector('[data-action="clear-cat"]');
+        if (clrCat) clrCat.addEventListener("click", () => { selectedCategoryChart = null; renderOverview(); });
+        const clrMo = container.querySelector('[data-action="clear-month"]');
+        if (clrMo) clrMo.addEventListener("click", () => { selectedMonthChart = null; renderOverview(); });
+        container.querySelectorAll("[data-goto-tab]").forEach((el) => {
+          el.addEventListener("click", () => { activeTab = el.dataset.gotoTab; renderAll(); });
+        });
+        container.querySelectorAll("[data-filter-cat]").forEach((el) => {
+          el.addEventListener("click", () => {
+            subFilters.category = el.dataset.filterCat;
+            subFilters.status = "active";
+            activeTab = "subscriptions";
+            renderAll();
+          });
+        });
+        bindActionButtons(container);
+      }
+
+      function renderSubscriptions() {
+        const container = document.getElementById("view-subscriptions");
+        const q = subFilters.search.trim().toLowerCase();
+
+        let filtered = state.subscriptions.filter((s) => {
+          if (subFilters.status !== "all" && s.status !== subFilters.status) return false;
+          if (subFilters.category !== "all" && s.category !== subFilters.category) return false;
+          if (q) {
+            const hay = `${s.name} ${s.plan} ${s.category} ${s.paymentMethod || ""} ${s.notes || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (subFilters.sort === "price_desc") return subMonthlyUSD(b) - subMonthlyUSD(a);
+          if (subFilters.sort === "price_asc") return subMonthlyUSD(a) - subMonthlyUSD(b);
+          if (subFilters.sort === "name") return a.name.localeCompare(b.name);
+          if (subFilters.sort === "usage") {
+            const rank = { unused: 0, low: 1, medium: 2, high: 3 };
+            return (rank[a.usage] ?? 2) - (rank[b.usage] ?? 2);
+          }
+          return daysUntil(a.nextRenewal) - daysUntil(b.nextRenewal);
+        });
+
+        const totalFilteredMonthlyUSD = filtered
+          .filter((s) => s.status === "active")
+          .reduce((acc, s) => acc + subMonthlyUSD(s), 0);
+
+        const statuses = [
+          { key: "active", label: "Active" },
+          { key: "paused", label: "Paused" },
+          { key: "canceled", label: "Canceled" },
+          { key: "all", label: "All" }
+        ];
+
+        container.innerHTML = `
+          <!-- Filter Bar -->
+          <div class="surface-card p-3 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <div class="relative flex-1 min-w-0">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input id="sub-search" type="search" class="input-field pl-9" placeholder="Search subscriptions, plans, cards..." value="${escapeHtml(subFilters.search)}" />
+              </div>
+              <div class="flex gap-2">
+                <select id="sub-category" class="input-field" style="width:auto; min-width:140px;">
+                  <option value="all" ${subFilters.category === "all" ? "selected" : ""}>All categories</option>
+                  ${CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${subFilters.category === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                </select>
+                <select id="sub-sort" class="input-field" style="width:auto; min-width:130px;">
+                  <option value="renewal" ${subFilters.sort === "renewal" ? "selected" : ""}>Soonest renewal</option>
+                  <option value="price_desc" ${subFilters.sort === "price_desc" ? "selected" : ""}>Price: High–Low</option>
+                  <option value="price_asc" ${subFilters.sort === "price_asc" ? "selected" : ""}>Price: Low–High</option>
+                  <option value="usage" ${subFilters.sort === "usage" ? "selected" : ""}>Least used first</option>
+                  <option value="name" ${subFilters.sort === "name" ? "selected" : ""}>Name (A–Z)</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                ${statuses
+                  .map((st) => {
+                    const count =
+                      st.key === "all"
+                        ? state.subscriptions.length
+                        : state.subscriptions.filter((s) => s.status === st.key).length;
+                    const activeCls = subFilters.status === st.key ? "tint-primary" : "tint-neutral hover:text-[var(--foreground)]";
+                    return `<button class="badge-chip ${activeCls} cursor-pointer" style="padding:4px 10px;" data-status-filter="${st.key}">${st.label} <span class="opacity-75">${count}</span></button>`;
+                  })
+                  .join("")}
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular-nums">
+                Showing <strong class="text-[var(--foreground)]">${filtered.length}</strong> · Active subtotal: <strong class="text-[var(--foreground)]">${formatDisplay(totalFilteredMonthlyUSD)}/mo</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subscription List -->
+          <div class="surface-card overflow-hidden">
+            ${
+              filtered.length === 0
+                ? `<div class="py-12 px-4 text-center space-y-2">
+                    <p class="text-sm font-medium">No subscriptions match these filters</p>
+                    <p class="text-xs text-[var(--muted-foreground)]">Try clearing your search or add a new subscription to start monitoring.</p>
+                    <div class="pt-1 flex items-center justify-center gap-2">
+                      ${subFilters.search || subFilters.category !== "all" ? `<button id="btn-reset-filters" class="btn btn-secondary btn-sm">Clear filters</button>` : ""}
+                      <button class="btn btn-primary btn-sm" data-open-add>+ Add subscription</button>
+                    </div>
+                  </div>`
+                : `<div class="divide-y divide-[var(--card-border)]">
+                    ${filtered
+                      .map((s) => {
+                        const due = dueLabel(s.nextRenewal, s.status);
+                        const moUSD = subMonthlyUSD(s);
+                        const showConverted = s.currency !== state.displayCurrency || s.cycle !== "monthly";
+                        return `
+                        <div class="sub-row p-4 flex flex-col md:flex-row md:items-center gap-3">
+                          <div class="flex items-start sm:items-center gap-3 flex-1 min-w-0">
+                            <div class="service-avatar" style="background:${escapeHtml(s.color)}; opacity:${s.status === "canceled" ? 0.55 : 1};">${escapeHtml(s.initials)}</div>
+                            <div class="min-w-0 flex-1">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-semibold text-sm ${s.status === "canceled" ? "line-through opacity-70" : ""}">${escapeHtml(s.name)}</span>
+                                <span class="badge-chip tint-neutral">${escapeHtml(s.plan)}</span>
+                                <span class="badge-chip ${due.cls}">${due.text}</span>
+                                ${s.status === "active" ? usageBadge(s.usage) : ""}
+                              </div>
+                              <div class="text-xs text-[var(--muted-foreground)] mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <span>${escapeHtml(s.category)}</span>
+                                ${s.status !== "canceled" ? `<span>· Next bill: ${formatDate(s.nextRenewal, { month: "short", day: "numeric", year: "numeric" })}</span>` : `<span>· Canceled ${s.canceledAt ? formatDate(s.canceledAt, { month: "short", day: "numeric" }) : ""}</span>`}
+                                ${s.paymentMethod ? `<span>· ${escapeHtml(s.paymentMethod)}</span>` : ""}
+                              </div>
+                              ${s.notes ? `<div class="text-xs text-[var(--muted-foreground)] mt-1 italic truncate max-w-xl">${escapeHtml(s.notes)}</div>` : ""}
+                            </div>
+                          </div>
+
+                          <div class="flex items-center justify-between md:justify-end gap-3 pl-0 sm:pl-12 md:pl-0 shrink-0">
+                            <div class="text-left md:text-right">
+                              <div class="text-sm font-semibold tabular-nums">${formatMoney(s.amount, s.currency)}<span class="text-xs font-normal text-[var(--muted-foreground)]">/${cycleLabel(s.cycle)}</span></div>
+                              ${showConverted ? `<div class="text-xs text-[var(--muted-foreground)] tabular-nums">≈ ${formatDisplay(moUSD)}/mo</div>` : `<div class="text-xs text-[var(--muted-foreground)]">${cycleFull(s.cycle)}</div>`}
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                              ${
+                                s.status === "active"
+                                  ? `
+                                  <button class="btn btn-secondary btn-sm" data-open-upgrade="${escapeHtml(s.id)}">Upgrade / Plan</button>
+                                  <button class="btn btn-danger btn-sm" data-open-cancel="${escapeHtml(s.id)}">Cancel</button>
+                                  <button class="btn btn-ghost btn-sm" data-open-edit="${escapeHtml(s.id)}" title="Edit details" aria-label="Edit ${escapeHtml(s.name)}">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                                  </button>`
+                                  : s.status === "paused"
+                                  ? `
+                                  <button class="btn btn-primary btn-sm" data-resume-sub="${escapeHtml(s.id)}">Resume</button>
+                                  <button class="btn btn-danger btn-sm" data-open-cancel="${escapeHtml(s.id)}">Cancel</button>
+                                  <button class="btn btn-ghost btn-sm" data-open-edit="${escapeHtml(s.id)}" title="Edit details">Edit</button>`
+                                  : `
+                                  <button class="btn btn-secondary btn-sm" data-resume-sub="${escapeHtml(s.id)}">Reactivate</button>
+                                  <button class="btn btn-ghost btn-sm" data-delete-sub="${escapeHtml(s.id)}" title="Delete permanently">Delete</button>`
+                              }
+                            </div>
+                          </div>
+                        </div>`;
+                      })
+                      .join("")}
+                  </div>`
+            }
+          </div>
+        `;
+
+        // Bind filter inputs
+        const searchEl = document.getElementById("sub-search");
+        searchEl.addEventListener("input", (e) => {
+          subFilters.search = e.target.value;
+          const caret = e.target.selectionStart;
+          renderSubscriptions();
+          const newEl = document.getElementById("sub-search");
+          newEl.focus();
+          newEl.setSelectionRange(caret, caret);
+        });
+        document.getElementById("sub-category").addEventListener("change", (e) => {
+          subFilters.category = e.target.value;
+          renderSubscriptions();
+        });
+        document.getElementById("sub-sort").addEventListener("change", (e) => {
+          subFilters.sort = e.target.value;
+          renderSubscriptions();
+        });
+        container.querySelectorAll("[data-status-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            subFilters.status = btn.dataset.statusFilter;
+            renderSubscriptions();
+          });
+        });
+        const rst = document.getElementById("btn-reset-filters");
+        if (rst) rst.addEventListener("click", () => {
+          subFilters = { search: "", category: "all", status: "all", sort: "renewal" };
+          renderSubscriptions();
+        });
+        const addBtn = container.querySelector("[data-open-add]");
+        if (addBtn) addBtn.addEventListener("click", () => openEditModal(null));
+        bindActionButtons(container);
+      }
+
+      function renderCalendar() {
+        const container = document.getElementById("view-calendar");
+        const active = state.subscriptions
+          .filter((s) => s.status === "active")
+          .sort((a, b) => daysUntil(a.nextRenewal) - daysUntil(b.nextRenewal));
+
+        const groups = [
+          { title: "Overdue & next 7 days", items: active.filter((s) => daysUntil(s.nextRenewal) <= 7) },
+          { title: "Days 8 – 30", items: active.filter((s) => { const d = daysUntil(s.nextRenewal); return d > 7 && d <= 30; }) },
+          { title: "Later (30+ days)", items: active.filter((s) => daysUntil(s.nextRenewal) > 30) }
+        ];
+
+        container.innerHTML = `
+          <div class="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-semibold">Renewal timeline & reminders</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Export recurring renewal reminders straight to Apple Calendar, Google Calendar, or Outlook (.ics).</p>
+            </div>
+            <button id="btn-export-all-ics" class="btn btn-primary btn-sm" ${active.length === 0 ? "disabled" : ""}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Export all reminders (.ics)
+            </button>
+          </div>
+
+          ${groups
+            .map((g) => {
+              const groupSumUSD = g.items.reduce((acc, s) => acc + toUSD(s.amount, s.currency), 0);
+              return `
+              <section class="surface-card overflow-hidden">
+                <div class="px-4 py-2.5 border-b border-[var(--card-border)] flex items-center justify-between">
+                  <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">${g.title}</h3>
+                  <span class="text-xs font-medium tabular-nums">${g.items.length} billing · ${formatDisplay(groupSumUSD)}</span>
+                </div>
+                ${
+                  g.items.length === 0
+                    ? `<div class="px-4 py-6 text-xs text-[var(--muted-foreground)] text-center">No renewals in this window.</div>`
+                    : `<div class="divide-y divide-[var(--card-border)]">
+                        ${g.items
+                          .map((s) => {
+                            const d = parseLocalDate(s.nextRenewal);
+                            const due = dueLabel(s.nextRenewal, s.status);
+                            return `
+                            <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 sub-row">
+                              <div class="flex items-center gap-3 flex-1 min-w-0">
+                                <div class="w-12 h-12 rounded-xl surface-subtle flex flex-col items-center justify-center shrink-0">
+                                  <span class="text-xs text-[var(--muted-foreground)] leading-none uppercase">${d.toLocaleDateString(undefined, { month: "short" })}</span>
+                                  <span class="text-base font-bold leading-tight tabular-nums">${d.getDate()}</span>
+                                </div>
+                                <div class="min-w-0">
+                                  <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-semibold text-sm">${escapeHtml(s.name)}</span>
+                                    <span class="badge-chip tint-neutral">${escapeHtml(s.plan)}</span>
+                                    <span class="badge-chip ${due.cls}">${due.text}</span>
+                                  </div>
+                                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">
+                                    Remind ${Number(s.remindDays) || 3} days before · ${cycleFull(s.cycle)}${s.paymentMethod ? ` · ${escapeHtml(s.paymentMethod)}` : ""}
+                                  </div>
+                                </div>
+                              </div>
+                              <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                                <span class="text-sm font-semibold tabular-nums mr-1">${formatMoney(s.amount, s.currency)}</span>
+                                <button class="btn btn-secondary btn-sm" data-ics-sub="${escapeHtml(s.id)}" title="Download calendar reminder">.ics</button>
+                                <button class="btn btn-secondary btn-sm" data-mark-paid="${escapeHtml(s.id)}" title="Advance renewal to next cycle">Mark paid</button>
+                                <button class="btn btn-danger btn-sm" data-open-cancel="${escapeHtml(s.id)}">Cancel</button>
+                              </div>
+                            </div>`;
+                          })
+                          .join("")}
+                      </div>`
+                }
+              </section>`;
+            })
+            .join("")}
+        `;
+
+        const expAll = document.getElementById("btn-export-all-ics");
+        if (expAll) expAll.addEventListener("click", () => downloadICS(active));
+        container.querySelectorAll("[data-ics-sub]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sub = state.subscriptions.find((s) => s.id === btn.dataset.icsSub);
+            if (sub) downloadICS([sub], `${sub.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-renewal.ics`);
+          });
+        });
+        container.querySelectorAll("[data-mark-paid]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sub = state.subscriptions.find((s) => s.id === btn.dataset.markPaid);
+            if (!sub) return;
+            sub.nextRenewal = advanceDateByCycle(sub.nextRenewal, sub.cycle);
+            saveState();
+            showToast(`Advanced ${sub.name} next renewal to ${formatDate(sub.nextRenewal, { month: "short", day: "numeric" })}`);
+            renderAll();
+          });
+        });
+        bindActionButtons(container);
+      }
+
+      function renderSavings() {
+        const container = document.getElementById("view-savings");
+        const realizedMonthlySavedUSD = state.history.reduce((acc, h) => (h.monthlyDeltaUSD < 0 ? acc + Math.abs(h.monthlyDeltaUSD) : acc), 0);
+        const addedMonthlyUSD = state.history.reduce((acc, h) => (h.monthlyDeltaUSD > 0 ? acc + h.monthlyDeltaUSD : acc), 0);
+        const { potentialMonthlyUSD } = getSmartInsights();
+        const canceledSubs = state.subscriptions.filter((s) => s.status === "canceled");
+
+        const typeBadge = (t) => {
+          if (t === "canceled") return `<span class="badge-chip tint-error">Canceled</span>`;
+          if (t === "downgraded") return `<span class="badge-chip tint-success">Downgraded</span>`;
+          if (t === "upgraded") return `<span class="badge-chip tint-primary">Upgraded</span>`;
+          if (t === "paused") return `<span class="badge-chip tint-warning">Paused</span>`;
+          if (t === "resumed") return `<span class="badge-chip tint-success">Resumed</span>`;
+          return `<span class="badge-chip tint-neutral">Added</span>`;
+        };
+
+        container.innerHTML = `
+          <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="surface-card p-4">
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">Realized savings</div>
+              <div class="text-2xl font-semibold tabular-nums mt-1" style="color:var(--success);">${formatDisplay(realizedMonthlySavedUSD * 12, true)}<span class="text-xs font-normal text-[var(--muted-foreground)]">/yr</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">${formatDisplay(realizedMonthlySavedUSD)}/mo from cancels & downgrades</div>
+            </div>
+            <div class="surface-card p-4">
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">Still available to save</div>
+              <div class="text-2xl font-semibold tabular-nums mt-1">${formatDisplay(potentialMonthlyUSD * 12, true)}<span class="text-xs font-normal text-[var(--muted-foreground)]">/yr</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">From low-use & annual billing switches</div>
+            </div>
+            <div class="surface-card p-4">
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">Upgrades / additions logged</div>
+              <div class="text-2xl font-semibold tabular-nums mt-1">${formatDisplay(addedMonthlyUSD)}<span class="text-xs font-normal text-[var(--muted-foreground)]">/mo</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">${state.history.length} total activity event${state.history.length === 1 ? "" : "s"}</div>
+            </div>
+          </section>
+
+          ${
+            canceledSubs.length > 0
+              ? `
+              <section class="surface-card p-4">
+                <h2 class="text-sm font-semibold mb-3">Recently canceled (easy to reactivate)</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  ${canceledSubs
+                    .map(
+                      (s) => `
+                      <div class="surface-subtle p-3 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="text-sm font-medium truncate">${escapeHtml(s.name)}</div>
+                          <div class="text-xs text-[var(--muted-foreground)] truncate">Saved ${formatMoney(s.amount, s.currency)}/${cycleLabel(s.cycle)}</div>
+                        </div>
+                        <button class="btn btn-secondary btn-sm shrink-0" data-resume-sub="${escapeHtml(s.id)}">Restore</button>
+                      </div>`
+                    )
+                    .join("")}
+                </div>
+              </section>`
+              : ""
+          }
+
+          <section class="surface-card overflow-hidden">
+            <div class="px-4 py-3 border-b border-[var(--card-border)] flex items-center justify-between">
+              <h2 class="text-sm font-semibold">Activity & change history</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">${state.history.length} event${state.history.length === 1 ? "" : "s"}</span>
+            </div>
+            ${
+              state.history.length === 0
+                ? `<div class="py-10 text-center text-xs text-[var(--muted-foreground)]">Actions you take (cancels, upgrades, downgrades, pauses) are logged here.</div>`
+                : `<div class="divide-y divide-[var(--card-border)]">
+                    ${state.history
+                      .map(
+                        (h) => `
+                        <div class="px-4 py-3 flex items-start sm:items-center justify-between gap-3">
+                          <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              ${typeBadge(h.type)}
+                              <span class="text-sm font-medium">${escapeHtml(h.subName)}</span>
+                              <span class="text-xs text-[var(--muted-foreground)]">· ${formatDate(h.date, { month: "short", day: "numeric", year: "numeric" })}</span>
+                            </div>
+                            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(h.summary)}${h.note ? ` — "${escapeHtml(h.note)}"` : ""}</div>
+                          </div>
+                          ${
+                            h.monthlyDeltaUSD
+                              ? `<span class="text-xs font-semibold tabular-nums shrink-0" style="color:${h.monthlyDeltaUSD < 0 ? "var(--success)" : "var(--foreground)"};">${h.monthlyDeltaUSD < 0 ? "−" : "+"}${formatDisplay(Math.abs(h.monthlyDeltaUSD))}/mo</span>`
+                              : ""
+                          }
+                        </div>`
+                      )
+                      .join("")}
+                  </div>`
+            }
+          </section>
+        `;
+
+        bindActionButtons(container);
+      }
+
+      function bindActionButtons(root) {
+        root.querySelectorAll("[data-open-cancel]").forEach((btn) => {
+          btn.addEventListener("click", () => openCancelModal(btn.dataset.openCancel));
+        });
+        root.querySelectorAll("[data-open-upgrade]").forEach((btn) => {
+          btn.addEventListener("click", () => openUpgradeModal(btn.dataset.openUpgrade));
+        });
+        root.querySelectorAll("[data-open-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => openEditModal(btn.dataset.openEdit));
+        });
+        root.querySelectorAll("[data-resume-sub]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sub = state.subscriptions.find((s) => s.id === btn.dataset.resumeSub);
+            if (!sub) return;
+            const prevStatus = sub.status;
+            sub.status = "active";
+            if (daysUntil(sub.nextRenewal) < 0) {
+              sub.nextRenewal = toDateStr(addDays(todayLocal(), 30));
+            }
+            state.history.unshift({
+              id: uid("hist"),
+              date: toDateStr(todayLocal()),
+              type: "resumed",
+              subId: sub.id,
+              subName: sub.name,
+              summary: `Reactivated ${sub.plan} plan from ${prevStatus}`,
+              monthlyDeltaUSD: prevStatus === "canceled" ? subMonthlyUSD(sub) : 0,
+              note: ""
+            });
+            saveState();
+            showToast(`${sub.name} is active again`);
+            renderAll();
+          });
+        });
+        root.querySelectorAll("[data-delete-sub]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sub = state.subscriptions.find((s) => s.id === btn.dataset.deleteSub);
+            if (!sub) return;
+            state.subscriptions = state.subscriptions.filter((s) => s.id !== sub.id);
+            saveState();
+            showToast(`Deleted ${sub.name}`);
+            renderAll();
+          });
+        });
+      }
+
+      // ---- Modal Infrastructure ----
+      function closeModal() {
+        document.getElementById("modal-root").innerHTML = "";
+        document.removeEventListener("keydown", onEscClose);
+      }
+      function onEscClose(e) {
+        if (e.key === "Escape") closeModal();
+      }
+      function mountModal(maxWidthClass, innerHtml) {
+        const root = document.getElementById("modal-root");
+        root.innerHTML = `
+          <div class="modal-backdrop" id="active-backdrop">
+            <div class="modal-panel ${maxWidthClass}" role="dialog" aria-modal="true">
+              ${innerHtml}
+            </div>
+          </div>
+        `;
+        document.getElementById("active-backdrop").addEventListener("click", (e) => {
+          if (e.target.id === "active-backdrop") closeModal();
+        });
+        root.querySelectorAll("[data-close-modal]").forEach((el) => el.addEventListener("click", closeModal));
+        document.addEventListener("keydown", onEscClose);
+      }
+
+      // ---- Guided Cancel Modal ----
+      function openCancelModal(subId) {
+        const sub = state.subscriptions.find((s) => s.id === subId);
+        if (!sub) return;
+        const preset = getPreset(sub);
+        const moUSD = subMonthlyUSD(sub);
+        const yrUSD = moUSD * 12;
+        const steps = preset?.cancelSteps || [
+          `Sign in to your ${sub.name} account billing or subscription settings.`,
+          "Locate your active plan and select Cancel Membership / Turn Off Auto-Renew.",
+          "Save your cancellation confirmation email or screenshot to verify no future charge."
+        ];
+        const url = safeUrl(sub.manageUrl || preset?.manageUrl || "");
+        const hasCheaperTier =
+          preset?.plans &&
+          preset.plans.some((p) => p.monthly > 0 && convertAmount(p.monthly, p.currency || sub.currency, sub.currency) < monthlyEquivalent(sub.amount, sub.cycle) - 0.1);
+
+        const buildTemplate = (email) =>
+          `Subject: Cancellation request — ${sub.name} (${sub.plan} plan)\n\nHello ${sub.name} Support,\n\nPlease cancel my ${sub.plan} subscription${email ? ` associated with ${email}` : ""} effective at the end of the current billing period (${formatDate(sub.nextRenewal, { month: "long", day: "numeric", year: "numeric" })}).\n\nPlease confirm that auto-renewal has been turned off and that no further charges will be billed.\n\nThank you.`;
+
+        mountModal(
+          "max-w-xl",
+          `
+          <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="service-avatar" style="background:${escapeHtml(sub.color)};">${escapeHtml(sub.initials)}</div>
+              <div class="min-w-0">
+                <h2 class="text-base font-semibold truncate">Cancel ${escapeHtml(sub.name)}</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(sub.plan)} · Saves <strong style="color:var(--success);">${formatDisplay(yrUSD)}/yr</strong> (${formatDisplay(moUSD)}/mo)</p>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+          </div>
+
+          <div class="p-5 overflow-y-auto space-y-4">
+            <div class="tint-neutral rounded-xl p-3 text-xs flex items-start gap-2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              <span>SubWatch doesn't hold your account password, so use the official steps or template below to cancel with <strong>${escapeHtml(sub.name)}</strong>, then confirm here to stop tracking active spend.</span>
+            </div>
+
+            ${
+              hasCheaperTier
+                ? `<div class="surface-subtle p-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-xs">
+                      <span class="font-semibold">Not ready to leave completely?</span>
+                      <span class="text-[var(--muted-foreground)]"> A cheaper ${escapeHtml(sub.name)} tier is available.</span>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" id="cancel-switch-downgrade">View cheaper plans</button>
+                  </div>`
+                : ""
+            }
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">1. Cancellation checklist</h3>
+                ${
+                  url
+                    ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-[var(--primary)] hover:underline inline-flex items-center gap-1">
+                        Open official page
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                      </a>`
+                    : ""
+                }
+              </div>
+              <div class="space-y-2">
+                ${steps
+                  .map(
+                    (st, i) => `
+                    <label class="checkbox-row text-xs">
+                      <input type="checkbox" class="cancel-step-cb" data-step="${i}" />
+                      <span>${escapeHtml(st)}</span>
+                    </label>`
+                  )
+                  .join("")}
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">2. Cancellation message template (optional)</h3>
+                <button class="text-xs font-medium text-[var(--primary)] hover:underline cursor-pointer" id="btn-copy-cancel-tpl">Copy message</button>
+              </div>
+              <input id="cancel-email-input" type="email" class="input-field mb-2" placeholder="Your account email (optional, inserted into template)" value="${escapeHtml(state.userEmail)}" />
+              <textarea id="cancel-template-box" rows="5" class="input-field font-mono text-xs leading-relaxed" readonly>${escapeHtml(buildTemplate(state.userEmail))}</textarea>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] mb-2">3. Record cancellation</h3>
+              <select id="cancel-reason" class="input-field">
+                <option value="Not using it enough">Reason: Not using it enough</option>
+                <option value="Too expensive">Reason: Too expensive</option>
+                <option value="Switching to another service">Reason: Switching to another service</option>
+                <option value="Duplicate subscription">Reason: Duplicate subscription</option>
+                <option value="Temporary break">Reason: Temporary break</option>
+                <option value="Other">Reason: Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="px-5 py-3.5 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+            <button class="btn btn-secondary btn-sm" id="btn-pause-instead">Pause instead</button>
+            <div class="flex items-center gap-2">
+              <button class="btn btn-ghost btn-sm" data-close-modal>Keep active</button>
+              <button class="btn btn-danger-solid btn-sm" id="btn-confirm-cancel">Mark as canceled</button>
+            </div>
+          </div>
+          `
+        );
+
+        const emailEl = document.getElementById("cancel-email-input");
+        const tplEl = document.getElementById("cancel-template-box");
+        emailEl.addEventListener("input", () => {
+          state.userEmail = emailEl.value.trim();
+          tplEl.value = buildTemplate(state.userEmail);
+        });
+        document.getElementById("btn-copy-cancel-tpl").addEventListener("click", () => {
+          saveState();
+          copyText(tplEl.value, "Cancellation email copied!");
+        });
+        const sw = document.getElementById("cancel-switch-downgrade");
+        if (sw) sw.addEventListener("click", () => openUpgradeModal(sub.id));
+        document.getElementById("btn-pause-instead").addEventListener("click", () => {
+          sub.status = "paused";
+          state.history.unshift({
+            id: uid("hist"),
+            date: toDateStr(todayLocal()),
+            type: "paused",
+            subId: sub.id,
+            subName: sub.name,
+            summary: `Paused ${sub.plan} plan`,
+            monthlyDeltaUSD: 0,
+            note: document.getElementById("cancel-reason").value
+          });
+          saveState();
+          closeModal();
+          showToast(`${sub.name} paused — no longer counted in active spend`);
+          renderAll();
+        });
+        document.getElementById("btn-confirm-cancel").addEventListener("click", () => {
+          const reason = document.getElementById("cancel-reason").value;
+          const prevMoUSD = subMonthlyUSD(sub);
+          sub.status = "canceled";
+          sub.canceledAt = toDateStr(todayLocal());
+          sub.cancelReason = reason;
+          state.history.unshift({
+            id: uid("hist"),
+            date: toDateStr(todayLocal()),
+            type: "canceled",
+            subId: sub.id,
+            subName: sub.name,
+            summary: `Canceled ${sub.plan} plan`,
+            monthlyDeltaUSD: -prevMoUSD,
+            note: reason
+          });
+          saveState();
+          closeModal();
+          showToast(`Canceled ${sub.name} · Saving ${formatDisplay(prevMoUSD * 12)}/yr`);
+          renderAll();
+        });
+      }
+
+      // ---- Upgrade / Downgrade Plan Comparator Modal ----
+      function openUpgradeModal(subId) {
+        const sub = state.subscriptions.find((s) => s.id === subId);
+        if (!sub) return;
+        const preset = getPreset(sub);
+        const currentMoUSD = subMonthlyUSD(sub);
+        const totalCurrentActiveUSD = state.subscriptions
+          .filter((s) => s.status === "active")
+          .reduce((acc, s) => acc + subMonthlyUSD(s), 0);
+
+        let billingChoice = sub.cycle === "yearly" ? "yearly" : "monthly";
+        let selectedTier = null;
+
+        const basePlans = preset?.plans ? [...preset.plans] : [];
+
+        function renderUpgradeContent() {
+          const url = safeUrl(sub.manageUrl || preset?.manageUrl || "");
+          let previewHtml = "";
+          if (selectedTier) {
+            const useYearly = billingChoice === "yearly" && selectedTier.yearly !== null && selectedTier.yearly !== undefined;
+            const newAmount = useYearly ? selectedTier.yearly : selectedTier.monthly;
+            const newCycle = useYearly ? "yearly" : "monthly";
+            const newCurr = selectedTier.currency || sub.currency;
+            const newMoUSD = toUSD(monthlyEquivalent(newAmount, newCycle), newCurr);
+            const deltaMoUSD = newMoUSD - currentMoUSD;
+            const newTotalUSD = totalCurrentActiveUSD + deltaMoUSD;
+
+            previewHtml = `
+              <div class="surface-subtle p-3.5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="font-semibold">Budget impact preview</span>
+                  <span class="badge-chip ${deltaMoUSD < 0 ? "tint-success" : deltaMoUSD > 0 ? "tint-warning" : "tint-neutral"} tabular-nums">
+                    ${deltaMoUSD < 0 ? `Saves ${formatDisplay(Math.abs(deltaMoUSD))}/mo` : deltaMoUSD > 0 ? `+${formatDisplay(deltaMoUSD)}/mo` : "No change"}
+                  </span>
+                </div>
+                <div class="grid grid-cols-2 gap-3 text-xs pt-1">
+                  <div>
+                    <div class="text-[var(--muted-foreground)]">${escapeHtml(sub.name)}</div>
+                    <div class="font-semibold tabular-nums mt-0.5">${formatDisplay(currentMoUSD)}/mo → ${formatDisplay(newMoUSD)}/mo</div>
+                  </div>
+                  <div>
+                    <div class="text-[var(--muted-foreground)]">Total monthly spend</div>
+                    <div class="font-semibold tabular-nums mt-0.5">${formatDisplay(totalCurrentActiveUSD)} → ${formatDisplay(newTotalUSD)}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          mountModal(
+            "max-w-2xl",
+            `
+            <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="service-avatar" style="background:${escapeHtml(sub.color)};">${escapeHtml(sub.initials)}</div>
+                <div class="min-w-0">
+                  <h2 class="text-base font-semibold truncate">Upgrade or change ${escapeHtml(sub.name)} plan</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Current: <strong>${escapeHtml(sub.plan)}</strong> (${formatMoney(sub.amount, sub.currency)}/${cycleLabel(sub.cycle)})</p>
+                </div>
+              </div>
+              <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4">
+              ${
+                basePlans.length > 0
+                  ? `
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
+                      <button type="button" class="btn btn-sm ${billingChoice === "monthly" ? "btn-primary" : "btn-ghost"}" data-bill-toggle="monthly">Monthly</button>
+                      <button type="button" class="btn btn-sm ${billingChoice === "yearly" ? "btn-primary" : "btn-ghost"}" data-bill-toggle="yearly">Yearly (save where available)</button>
+                    </div>
+                    ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-[var(--primary)] font-medium hover:underline">Manage on ${escapeHtml(sub.name)} ↗</a>` : ""}
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    ${basePlans
+                      .map((tier, idx) => {
+                        const isCurrent =
+                          tier.name.toLowerCase() === (sub.plan || "").toLowerCase() &&
+                          ((billingChoice === "yearly" && sub.cycle === "yearly") || (billingChoice === "monthly" && sub.cycle === "monthly"));
+                        const isSelected = selectedTier && selectedTier.name === tier.name && selectedTier._idx === idx;
+                        const hasYearly = tier.yearly !== null && tier.yearly !== undefined && tier.yearly > 0;
+                        const showYearly = billingChoice === "yearly" && hasYearly;
+                        const priceVal = showYearly ? tier.yearly : tier.monthly;
+                        const priceCycle = showYearly ? "yr" : "mo";
+                        const annualSavePct = hasYearly && tier.monthly > 0 ? Math.round(((tier.monthly * 12 - tier.yearly) / (tier.monthly * 12)) * 100) : 0;
+
+                        return `
+                        <button type="button" data-pick-tier="${idx}" class="text-left p-3.5 rounded-xl border transition cursor-pointer ${
+                          isSelected
+                            ? "border-[var(--primary)]"
+                            : "border-[var(--border)] hover:border-[var(--muted-foreground)]"
+                        }" style="background:${isSelected ? "color-mix(in srgb, var(--primary) 8%, var(--card))" : "var(--background)"};">
+                          <div class="flex items-start justify-between gap-2">
+                            <span class="text-sm font-semibold">${escapeHtml(tier.name)}</span>
+                            ${
+                              isCurrent
+                                ? `<span class="badge-chip tint-neutral">Current</span>`
+                                : showYearly && annualSavePct > 0
+                                ? `<span class="badge-chip tint-success">Save ${annualSavePct}%</span>`
+                                : billingChoice === "yearly" && !hasYearly && tier.monthly > 0
+                                ? `<span class="badge-chip tint-neutral">Monthly only</span>`
+                                : ""
+                            }
+                          </div>
+                          <div class="text-lg font-semibold tabular-nums mt-1">
+                            ${priceVal === 0 ? "Free" : `${formatMoney(priceVal, tier.currency || sub.currency)}<span class="text-xs font-normal text-[var(--muted-foreground)]">/${priceCycle}</span>`}
+                          </div>
+                          <p class="text-xs text-[var(--muted-foreground)] mt-1">${escapeHtml(tier.features || "")}</p>
+                        </button>`;
+                      })
+                      .join("")}
+                  </div>
+                  `
+                  : `<div class="surface-subtle p-3 text-xs text-[var(--muted-foreground)]">No preset tiers listed for ${escapeHtml(sub.name)}. Enter your new plan details below to compare and update.</div>`
+              }
+
+              <!-- Custom Plan Input -->
+              <div class="surface-card p-3.5 space-y-2.5">
+                <div class="text-xs font-semibold">Or enter a custom plan / price</div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <input id="custom-plan-name" class="input-field sm:col-span-2" placeholder="e.g. Family, Annual Pro" value="${escapeHtml(selectedTier ? selectedTier.name : sub.plan)}" />
+                  <input id="custom-plan-amount" type="number" step="0.01" min="0" class="input-field" placeholder="Amount" value="${selectedTier ? (billingChoice === "yearly" && selectedTier.yearly != null ? selectedTier.yearly : selectedTier.monthly) : sub.amount}" />
+                  <select id="custom-plan-cycle" class="input-field">
+                    <option value="monthly" ${((selectedTier && billingChoice === "yearly" && selectedTier.yearly != null) ? "yearly" : sub.cycle) === "monthly" ? "selected" : ""}>Monthly</option>
+                    <option value="quarterly" ${sub.cycle === "quarterly" ? "selected" : ""}>Quarterly</option>
+                    <option value="yearly" ${((selectedTier && billingChoice === "yearly" && selectedTier.yearly != null) ? "yearly" : sub.cycle) === "yearly" ? "selected" : ""}>Yearly</option>
+                  </select>
+                </div>
+              </div>
+
+              ${previewHtml}
+            </div>
+
+            <div class="px-5 py-3.5 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-[var(--muted-foreground)]">Apply here after updating your plan on ${escapeHtml(sub.name)}'s billing page.</span>
+              <div class="flex items-center gap-2">
+                <button class="btn btn-ghost btn-sm" data-close-modal>Cancel</button>
+                <button class="btn btn-primary btn-sm" id="btn-apply-plan">Apply plan change</button>
+              </div>
+            </div>
+            `
+          );
+
+          document.querySelectorAll("[data-bill-toggle]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              billingChoice = btn.dataset.billToggle;
+              renderUpgradeContent();
+            });
+          });
+          document.querySelectorAll("[data-pick-tier]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = Number(btn.dataset.pickTier);
+              selectedTier = { ...basePlans[idx], _idx: idx };
+              renderUpgradeContent();
+            });
+          });
+          document.getElementById("btn-apply-plan").addEventListener("click", () => {
+            const newPlanName = document.getElementById("custom-plan-name").value.trim() || sub.plan;
+            const newAmt = parseFloat(document.getElementById("custom-plan-amount").value);
+            const newCycle = document.getElementById("custom-plan-cycle").value;
+            if (isNaN(newAmt) || newAmt < 0) {
+              showToast("Enter a valid plan amount", "warn");
+              return;
+            }
+            const newCurr = selectedTier?.currency || sub.currency;
+            const oldPlan = sub.plan;
+            const oldMoUSD = subMonthlyUSD(sub);
+
+            if (newAmt === 0) {
+              // Moving to Free tier behaves like a cancel of paid billing
+              sub.status = "canceled";
+              sub.canceledAt = toDateStr(todayLocal());
+              sub.cancelReason = `Downgraded to ${newPlanName}`;
+              state.history.unshift({
+                id: uid("hist"),
+                date: toDateStr(todayLocal()),
+                type: "downgraded",
+                subId: sub.id,
+                subName: sub.name,
+                summary: `Downgraded ${oldPlan} → ${newPlanName}`,
+                monthlyDeltaUSD: -oldMoUSD,
+                note: "Switched to Free tier"
+              });
+              showToast(`Downgraded ${sub.name} to ${newPlanName} · Saved ${formatDisplay(oldMoUSD * 12)}/yr`);
+            } else {
+              sub.plan = newPlanName;
+              sub.amount = newAmt;
+              sub.currency = newCurr;
+              sub.cycle = newCycle;
+              const newMoUSD = subMonthlyUSD(sub);
+              const delta = newMoUSD - oldMoUSD;
+              state.history.unshift({
+                id: uid("hist"),
+                date: toDateStr(todayLocal()),
+                type: delta < 0 ? "downgraded" : "upgraded",
+                subId: sub.id,
+                subName: sub.name,
+                summary: `${delta < 0 ? "Downgraded" : "Changed"} ${oldPlan} → ${newPlanName} (${cycleFull(newCycle)})`,
+                monthlyDeltaUSD: delta,
+                note: ""
+              });
+              showToast(`Updated ${sub.name} to ${newPlanName}`);
+            }
+            saveState();
+            closeModal();
+            renderAll();
+          });
+        }
+
+        renderUpgradeContent();
+      }
+
+      // ---- Add / Edit Subscription Modal ----
+      function openEditModal(subId) {
+        const existing = subId ? state.subscriptions.find((s) => s.id === subId) : null;
+        const isNew = !existing;
+        const draft = existing
+          ? { ...existing }
+          : {
+              id: uid("sub"),
+              presetId: "",
+              name: "",
+              initials: "",
+              color: "#2563EB",
+              category: "Streaming",
+              plan: "Standard",
+              amount: "",
+              currency: state.displayCurrency === "NGN" ? "NGN" : "USD",
+              cycle: "monthly",
+              nextRenewal: toDateStr(addDays(todayLocal(), 30)),
+              status: "active",
+              usage: "medium",
+              paymentMethod: "",
+              manageUrl: "",
+              remindDays: 3,
+              notes: ""
+            };
+
+        mountModal(
+          "max-w-xl",
+          `
+          <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
+            <h2 class="text-base font-semibold">${isNew ? "Add subscription" : `Edit ${escapeHtml(existing.name)}`}</h2>
+            <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+          </div>
+
+          <form id="sub-form" class="p-5 overflow-y-auto space-y-4">
+            ${
+              isNew
+                ? `<div>
+                    <div class="text-xs font-medium text-[var(--muted-foreground)] mb-2">Quick-fill popular services (includes plans & cancel steps)</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${SERVICE_PRESETS.map(
+                        (p) => `<button type="button" class="preset-btn" data-preset="${p.id}">
+                          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color};"></span>
+                          ${escapeHtml(p.name)}
+                        </button>`
+                      ).join("")}
+                    </div>
+                  </div>`
+                : ""
+            }
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium mb-1">Service name *</label>
+                <input id="f-name" class="input-field" required placeholder="e.g. Netflix, AWS, Gym" value="${escapeHtml(draft.name)}" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">Plan / Tier</label>
+                <input id="f-plan" class="input-field" placeholder="e.g. Standard, Pro, Family" value="${escapeHtml(draft.plan)}" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">Amount *</label>
+                <div class="flex gap-1.5">
+                  <select id="f-currency" class="input-field" style="width:92px;">
+                    ${Object.keys(CURRENCIES)
+                      .map((c) => `<option value="${c}" ${draft.currency === c ? "selected" : ""}>${c} (${CURRENCIES[c].symbol})</option>`)
+                      .join("")}
+                  </select>
+                  <input id="f-amount" type="number" step="0.01" min="0" required class="input-field flex-1" placeholder="0.00" value="${escapeHtml(draft.amount)}" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">Billing cycle</label>
+                <select id="f-cycle" class="input-field">
+                  <option value="monthly" ${draft.cycle === "monthly" ? "selected" : ""}>Monthly</option>
+                  <option value="yearly" ${draft.cycle === "yearly" ? "selected" : ""}>Yearly</option>
+                  <option value="quarterly" ${draft.cycle === "quarterly" ? "selected" : ""}>Quarterly</option>
+                  <option value="weekly" ${draft.cycle === "weekly" ? "selected" : ""}>Weekly</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">Category</label>
+                <select id="f-category" class="input-field">
+                  ${CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${draft.category === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">Next renewal date *</label>
+                <input id="f-renewal" type="date" required class="input-field" value="${escapeHtml(draft.nextRenewal)}" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">How often do you use it?</label>
+                <select id="f-usage" class="input-field">
+                  <option value="high" ${draft.usage === "high" ? "selected" : ""}>High (daily/weekly)</option>
+                  <option value="medium" ${draft.usage === "medium" ? "selected" : ""}>Moderate</option>
+                  <option value="low" ${draft.usage === "low" ? "selected" : ""}>Low (candidate to cancel)</option>
+                  <option value="unused" ${draft.usage === "unused" ? "selected" : ""}>Unused</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">Remind me before renewal</label>
+                <select id="f-remind" class="input-field">
+                  <option value="1" ${Number(draft.remindDays) === 1 ? "selected" : ""}>1 day before</option>
+                  <option value="3" ${Number(draft.remindDays) === 3 ? "selected" : ""}>3 days before</option>
+                  <option value="5" ${Number(draft.remindDays) === 5 ? "selected" : ""}>5 days before</option>
+                  <option value="7" ${Number(draft.remindDays) === 7 ? "selected" : ""}>7 days before</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">Card / payment method</label>
+                <input id="f-payment" class="input-field" placeholder="e.g. Visa ••4242" value="${escapeHtml(draft.paymentMethod)}" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1">Official billing / cancel URL</label>
+                <input id="f-url" type="url" class="input-field" placeholder="https://..." value="${escapeHtml(draft.manageUrl)}" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1">Notes</label>
+              <input id="f-notes" class="input-field" placeholder="Optional note (e.g. annual contract ends June)" value="${escapeHtml(draft.notes)}" />
+            </div>
+
+            <div class="pt-3 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
+              ${
+                !isNew
+                  ? `<button type="button" class="btn btn-danger btn-sm" id="btn-form-delete">Delete</button>`
+                  : `<span class="text-xs text-[var(--muted-foreground)]">Saved locally in your browser</span>`
+              }
+              <div class="flex items-center gap-2">
+                <button type="button" class="btn btn-ghost btn-sm" data-close-modal>Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm">${isNew ? "Save subscription" : "Save changes"}</button>
+              </div>
+            </div>
+          </form>
+          `
+        );
+
+        let pickedPresetId = draft.presetId || "";
+        let pickedColor = draft.color || "#2563EB";
+        let pickedInitials = draft.initials || "";
+
+        document.querySelectorAll("[data-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = SERVICE_PRESETS.find((x) => x.id === btn.dataset.preset);
+            if (!p) return;
+            pickedPresetId = p.id;
+            pickedColor = p.color;
+            pickedInitials = p.initials;
+            document.getElementById("f-name").value = p.name;
+            document.getElementById("f-plan").value = p.plan;
+            document.getElementById("f-currency").value = p.currency;
+            document.getElementById("f-amount").value = p.amount;
+            document.getElementById("f-cycle").value = p.cycle;
+            document.getElementById("f-category").value = p.category;
+            document.getElementById("f-url").value = p.manageUrl;
+            showToast(`Prefilled ${p.name} — adjust amount & renewal date as needed`);
+          });
+        });
+
+        const delBtn = document.getElementById("btn-form-delete");
+        if (delBtn) {
+          delBtn.addEventListener("click", () => {
+            state.subscriptions = state.subscriptions.filter((s) => s.id !== existing.id);
+            saveState();
+            closeModal();
+            showToast(`Deleted ${existing.name}`);
+            renderAll();
+          });
+        }
+
+        document.getElementById("sub-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = document.getElementById("f-name").value.trim();
+          const amount = parseFloat(document.getElementById("f-amount").value);
+          if (!name || isNaN(amount) || amount < 0) return;
+
+          const initials =
+            pickedInitials && name.toLowerCase() === (SERVICE_PRESETS.find((p) => p.id === pickedPresetId)?.name.toLowerCase() || "")
+              ? pickedInitials
+              : name
+                  .split(/\s+/)
+                  .map((w) => w[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase();
+
+          const updated = {
+            ...draft,
+            presetId: pickedPresetId,
+            name,
+            initials: initials || "SB",
+            color: pickedColor,
+            plan: document.getElementById("f-plan").value.trim() || "Standard",
+            currency: document.getElementById("f-currency").value,
+            amount,
+            cycle: document.getElementById("f-cycle").value,
+            category: document.getElementById("f-category").value,
+            nextRenewal: document.getElementById("f-renewal").value,
+            usage: document.getElementById("f-usage").value,
+            remindDays: Number(document.getElementById("f-remind").value) || 3,
+            paymentMethod: document.getElementById("f-payment").value.trim(),
+            manageUrl: safeUrl(document.getElementById("f-url").value.trim()),
+            notes: document.getElementById("f-notes").value.trim()
+          };
+
+          if (isNew) {
+            state.subscriptions.unshift(updated);
+            state.history.unshift({
+              id: uid("hist"),
+              date: toDateStr(todayLocal()),
+              type: "added",
+              subId: updated.id,
+              subName: updated.name,
+              summary: `Added ${updated.plan} (${cycleFull(updated.cycle)})`,
+              monthlyDeltaUSD: subMonthlyUSD(updated),
+              note: ""
+            });
+            showToast(`Added ${updated.name}`);
+          } else {
+            const idx = state.subscriptions.findIndex((s) => s.id === existing.id);
+            if (idx >= 0) state.subscriptions[idx] = updated;
+            showToast(`Saved changes to ${updated.name}`);
+          }
+          saveState();
+          closeModal();
+          renderAll();
+        });
+      }
+
+      // ---- Rates & Data Backup Modal ----
+      function openSettingsModal() {
+        mountModal(
+          "max-w-lg",
+          `
+          <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
+            <h2 class="text-base font-semibold">Exchange rates & data backup</h2>
+            <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+          </div>
+
+          <div class="p-5 overflow-y-auto space-y-5">
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] mb-2">Exchange rates (per 1 USD)</h3>
+              <p class="text-xs text-[var(--muted-foreground)] mb-3">Used only for converting mixed-currency totals and charts. Adjust anytime to match your card's rate.</p>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-xs font-medium mb-1">NGN (₦)</label>
+                  <input id="rate-ngn" type="number" step="1" min="1" class="input-field tabular-nums" value="${state.rates.NGN}" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1">GBP (£)</label>
+                  <input id="rate-gbp" type="number" step="0.01" min="0.01" class="input-field tabular-nums" value="${state.rates.GBP}" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1">EUR (€)</label>
+                  <input id="rate-eur" type="number" step="0.01" min="0.01" class="input-field tabular-nums" value="${state.rates.EUR}" />
+                </div>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between">
+                <button id="btn-reset-rates" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Reset default estimates</button>
+                <button id="btn-save-rates" class="btn btn-primary btn-sm">Update rates</button>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-[var(--card-border)]">
+              <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] mb-2">Export & import</h3>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-export-csv" class="btn btn-secondary btn-sm">Export CSV</button>
+                <button id="btn-export-json" class="btn btn-secondary btn-sm">Export JSON backup</button>
+                <label class="btn btn-secondary btn-sm cursor-pointer">
+                  Import JSON
+                  <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+              <button id="btn-load-sample" class="btn btn-secondary btn-sm">Restore sample data</button>
+              <button id="btn-wipe-all" class="btn btn-danger btn-sm">Clear all data</button>
+            </div>
+          </div>
+          `
+        );
+
+        document.getElementById("btn-reset-rates").addEventListener("click", () => {
+          document.getElementById("rate-ngn").value = DEFAULT_RATES.NGN;
+          document.getElementById("rate-gbp").value = DEFAULT_RATES.GBP;
+          document.getElementById("rate-eur").value = DEFAULT_RATES.EUR;
+        });
+        document.getElementById("btn-save-rates").addEventListener("click", () => {
+          const ngn = parseFloat(document.getElementById("rate-ngn").value);
+          const gbp = parseFloat(document.getElementById("rate-gbp").value);
+          const eur = parseFloat(document.getElementById("rate-eur").value);
+          if (ngn > 0 && gbp > 0 && eur > 0) {
+            state.rates = { USD: 1, NGN: ngn, GBP: gbp, EUR: eur };
+            saveState();
+            showToast("Exchange rates updated");
+            renderAll();
+            closeModal();
+          }
+        });
+        document.getElementById("btn-export-json").addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "subwatch-backup.json";
+          a.click();
+          URL.revokeObjectURL(a.href);
+          showToast("Exported JSON backup");
+        });
+        document.getElementById("btn-export-csv").addEventListener("click", () => {
+          const headers = ["Name", "Plan", "Category", "Status", "Amount", "Currency", "Cycle", "Next Renewal", "Usage", "Payment Method", "Manage URL"];
+          const rows = state.subscriptions.map((s) =>
+            [s.name, s.plan, s.category, s.status, s.amount, s.currency, s.cycle, s.nextRenewal, s.usage, s.paymentMethod || "", s.manageUrl || ""]
+              .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+              .join(",")
+          );
+          const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "subwatch-subscriptions.csv";
+          a.click();
+          URL.revokeObjectURL(a.href);
+          showToast("Exported CSV file");
+        });
+        document.getElementById("input-import-json").addEventListener("change", (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              if (!Array.isArray(parsed.subscriptions)) throw new Error("Invalid file");
+              state = {
+                ...state,
+                ...parsed,
+                rates: { ...DEFAULT_RATES, ...(parsed.rates || {}) },
+                isSampleData: false
+              };
+              saveState();
+              closeModal();
+              showToast(`Imported ${state.subscriptions.length} subscriptions`);
+              renderAll();
+            } catch (err) {
+              showToast("Could not import file — invalid JSON format", "warn");
+            }
+          };
+          reader.readAsText(file);
+        });
+        document.getElementById("btn-load-sample").addEventListener("click", () => {
+          state = getInitialSampleState();
+          saveState();
+          closeModal();
+          showToast("Sample subscriptions restored");
+          renderAll();
+        });
+        document.getElementById("btn-wipe-all").addEventListener("click", () => {
+          state.subscriptions = [];
+          state.history = [];
+          state.isSampleData = false;
+          saveState();
+          closeModal();
+          showToast("Cleared all subscriptions");
+          renderAll();
+        });
+      }
+
+      // ---- Global Event Bindings ----
+      document.getElementById("display-currency").addEventListener("change", (e) => {
+        state.displayCurrency = e.target.value;
+        saveState();
+        renderAll();
+      });
+      document.getElementById("btn-add-sub").addEventListener("click", () => openEditModal(null));
+      document.getElementById("btn-settings").addEventListener("click", () => openSettingsModal());
+      document.getElementById("btn-dismiss-banner").addEventListener("click", () => {
+        state.dismissedBanner = true;
+        saveState();
+        renderAll();
+      });
+      document.getElementById("btn-clear-sample").addEventListener("click", () => {
+        state.subscriptions = [];
+        state.history = [];
+        state.isSampleData = false;
+        saveState();
+        showToast("Cleared sample data — add your first subscription!");
+        activeTab = "subscriptions";
+        renderAll();
+      });
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTab = btn.dataset.tab;
+          renderAll();
+        });
+      });
+
+
+      // ---- Theme toggle ----
+      function currentTheme() {
+        const attr = document.documentElement.getAttribute("data-theme");
+        if (attr === "dark" || attr === "light") return attr;
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      function syncThemeIcons() {
+        const isDark = currentTheme() === "dark";
+        const sun = document.getElementById("icon-sun");
+        const moon = document.getElementById("icon-moon");
+        if (sun && moon) {
+          sun.classList.toggle("hidden", !isDark);
+          moon.classList.toggle("hidden", isDark);
+        }
+      }
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        const next = currentTheme() === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("subwatch_theme_v1", next); } catch (e) {}
+        syncThemeIcons();
+      });
+      syncThemeIcons();
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
