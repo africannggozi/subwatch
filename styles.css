@@ -297,7 +297,7 @@ textarea.input-field { resize: vertical; }
 }
 
 .tabular-nums { font-variant-numeric: tabular-nums; }
-.donut-slice { transition: opacity 0.15s ease, transform 0.15s ease; cursor: pointer; transform-origin: 90px 90px; }
+.donut-slice { transition: opacity 0.15s ease, stroke-width 0.15s ease; cursor: pointer; }
 .donut-slice:hover { opacity: 0.88; }
 .bar-rect { transition: opacity 0.15s ease; cursor: pointer; }
 .bar-rect:hover { opacity: 0.82; }
